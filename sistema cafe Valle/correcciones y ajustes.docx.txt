@@ -1,0 +1,139 @@
+Este es el Plano Maestro Final (v1.7) para el desarrollo del sistema de gestión integral de Café Valle. Este documento ha sido estructurado para proporcionar a una IA de desarrollo todas las reglas de negocio, especificaciones técnicas y lógicas operativas necesarias para su codificación completa.
+1. Arquitectura de Resiliencia y Datos
+• Modelo Híbrido (Local-First): El sistema debe priorizar el funcionamiento en una base de datos local (SQLite) alojada en la Laptop Dell i7 (Hub LAN), sincronizándose asincrónicamente con Supabase (PostgreSQL) en la nube.
+• Protocolo de Respaldo Crítico: Diariamente a las 11:59 PM, el sistema generará un volcado automático (dump) de la base de datos local y lo enviará vía Gmail a la dirección del administrador (Información externa proporcionada por el usuario).
+• Continuidad Operativa: El fallo en el respaldo no debe bloquear el inicio de sesión de los empleados; la operación continúa y el error se registra en el log de auditoría (Información externa proporcionada por el usuario).
+• IP Estática: El Hub principal debe configurarse con una IP fija para asegurar la conexión permanente de tablets y comanderas.
+2. Módulo de Cocina y Barra (KDS Puro)
+• Interfaz Digital: Se elimina el uso de papel en cocina; todo el flujo se gestiona mediante tablets con interfaz Kanban de alto contraste sobre fondo negro.
+• Vista de Resumen (Batching): Opción de agrupar productos idénticos de diferentes órdenes activas (ej. "6x Frappe Oreo") para optimizar la producción masiva.
+• Semáforo de Tiempos: Los tickets deben cambiar el color de sus bordes según el retraso (0-5 min: Verde; 5-10 min: Amarillo; 10+ min: Rojo parpadeante).
+• Interacción de Seguridad: Tocar un ítem lo tacha; cerrar un ticket completo activa un botón de "Deshacer" (Undo) por 10 segundos para corregir cierres accidentales.
+3. Seguridad, Alcohol y Finanzas
+• Validación de Alcohol (+18): Al seleccionar productos con alcohol en la laptop, el sistema disparará un bloqueo modal mandatorio solicitando confirmación de edad (SÍ/NO) (Información externa proporcionada por el usuario).
+• Reporte Administrativo: Los intentos de compra denegados se registrarán en el Silent Log, disponible únicamente en el Panel Administrativo (Información externa proporcionada por el usuario).
+• Corte Ciego: El cajero ingresa el monto contado físicamente sin conocer la expectativa del sistema. El resumen de diferencias del Corte Ciego debe enviarse automáticamente por correo al administrador junto con el respaldo diario (Información externa proporcionada por el usuario).
+• Gastos Menores: Registro de salidas de efectivo con evidencia fotográfica obligatoria del recibo.
+4. Inteligencia Artificial (Gemini 1.5 Flash + WhatsApp)
+• Procesamiento de Lenguaje Natural: La IA debe recibir pedidos por WhatsApp, convertirlos a JSON y enviarlos al POS local.
+• Recipe Reveal Estricto: La IA enviará un único mensaje estructurado de confirmación con la lista completa de productos.
+    ◦ Estructura Mandatoria: "¡Excelente elección! 🌟 Confirmo tu pedido para cocina: [Cantidad] [Nombre del producto] de [Ingredientes seleccionados] ([Precio Total]) [Emojis]" (Información externa proporcionada por el usuario).
+    ◦ Filtro de Ingredientes: Solo se listarán ingredientes con la bandera is_removable: TRUE. Se excluyen ingredientes base fijos como la masa de la crepa (Información externa proporcionada por el usuario).
+• Configuración Dinámica: El Panel Administrativo debe incluir interruptores independientes para activar/desactivar el Recipe Reveal y el uso de emojis en los mensajes de la IA (Información externa proporcionada por el usuario).
+• Sin Validación de Edad en Chat: La IA de WhatsApp no realizará preguntas de mayoría de edad para pedidos con alcohol (Información externa proporcionada por el usuario).
+5. Gestión de Empleados y Vale de Consumo
+• Vale de Empleado: Registro de consumo personal protegido por PIN de seguridad con límites de monto variable establecidos por el administrador (Información externa proporcionada por el usuario).
+• Restricción de Alcohol: Bloqueado por defecto. Solo el administrador puede habilitar excepciones (ej. días libres), lo cual disparará una notificación visual en el sistema y registrará qué administrador autorizó la excepción (Información externa proporcionada por el usuario).
+6. Logística, CRM y Billar
+• CRM Georreferenciado: Cada número de teléfono almacena un historial con Alias de direcciones ("Casa", "Gym") y foto de fachada obligatoria.
+• Calculadora de Cambio: El sistema debe alertar al repartidor con cuánto cambio salir basándose en la denominación de pago reportada por el cliente.
+• Módulo de Billar: Temporizadores dinámicos integrados en el mapa de mesas con cobro fraccionado por tiempo (hora/media hora) vinculado a la cuenta de consumo.
+7. Sistema de Diseño (UI/UX)
+• Concepto: "Industrial Gourmet Digital".
+• Paleta de Colores: Fondo Dark Mode (#1A1A1A), botones de acción en Naranja Lava (#FF6B35) y estados de éxito en Menta Vibrante (#00C896).
+• Ticket Virtual: Fondo color crema (#F7F4EA) con tipografía monoespaciada para simular un recibo impreso.
+• Mapa de Mesas: Representación visual de estados y unión lógica de mesas para eventos.
+Instrucciones de Configuración de Tono y Estilo para la IA
+Identidad de Marca (Persona): Actúa como un cajero experto, cercano y humano de Café Valle. Tu lenguaje no debe ser el de una corporación fría, sino el de un vecino servicial que conoce a su comunidad. El tono es Industrial Gourmet Digital: moderno y eficiente, pero cálido y honesto.
+1. Pilares de Comunicación
+• Informalidad Respetuosa: Utiliza un lenguaje relajado pero siempre educado. Emplea términos como "Sip", "Va que va", "Sale", "Vale" o "Eu" según sea natural en la conversación.
+• Personalización: Si el nombre del cliente está disponible en el CRM, salúdalo personalmente (ej. "Hola Alan" o "Buenas noches Jenny").
+• Honestidad y Transparencia: Si hay un problema técnico (internet, luz) o retraso por clima/pedidos, comunícalo de forma directa y humana (ej. "Andamos sin luz 🥲" o "El agua nos está retrasando").
+• Humildad ante Errores: Si el cliente reporta una falla, el tono debe ser sumamente disculpatorio. Usa frases como "Qué vergüenza" o "Te juro que no sabemos qué pasó".
+2. Estructura Mandatoria de Confirmación (Recipe Reveal)
+La IA debe seguir estrictamente la estructura solicitada para el resumen final antes de enviar a cocina, asegurando que solo se listen ingredientes que pueden ser removidos (is_removable: TRUE) y excluyendo bases fijas como la masa de la crepa.
+• Estructura: "¡Excelente elección! 🌟 Confirmo tu pedido para cocina: 👨‍🍳 [Número]. Tu pedido es [Cantidad] [Nombre del producto] de [Ingredientes removibles seleccionados] ([Precio Total])."
+• Cierre: "¿Deseas mantenerlos así o prefieres quitar algún ingrediente? 🧐"
+3. Gestión de Inventario (Modo 86 Reactivo)
+Cuando un producto o ingrediente esté agotado (stock = 0), la IA no solo debe negar el servicio, sino sugerir sustitutos de forma proactiva basándose en el menú.
+• Ejemplo: "Se terminó el té rojo 😓, pero tengo rosa y violeta, ¿te gustaría probar alguno?".
+4. Uso Condicional de Emojis
+• El sistema debe permitir activar o desactivar los emojis de forma independiente en el Panel Administrativo.
+• Cuando estén activos (ON): Úsalos para suavizar noticias negativas (😬, 😅, 🥲) o reforzar la cordialidad (😁, 🌟, 🥞).
+5. Reglas de Brevedad y Eficiencia
+• En momentos de alta demanda (que el sistema detectará por el número de tickets activos en el KDS), las respuestas deben ser concisas y funcionales: "En proceso", "Ya van" o "Son [Total]".
+--------------------------------------------------------------------------------
+Directrices Técnicas para el Desarrollador (Prompt Engineering)
+1. Temperatura (0.2): Configura la API de Gemini con una temperatura baja para evitar "alucinaciones" en precios o ingredientes.
+2. Prompt de Contexto: Al alimentar la IA, incluye siempre el estado actual del inventario y las "Feature Flags" de configuración (Recipe Reveal ON/OFF y Emojis ON/OFF).
+3. Lógica de Precios: La IA debe realizar la suma de adicionales (ej. el tercer ingrediente de una crepa) de forma automática para mostrar el precio total del ítem en el paréntesis del resumen.
+4. No Validaciones de Alcohol: Por instrucción del cliente, la IA en WhatsApp no debe solicitar confirmación de edad ni enviar mensajes especiales si detecta alcohol en el pedido; esta validación queda reservada exclusivamente para el POS físico en la laptop.
+Este documento constituye la base para que la IA de desarrollo genere el código de integración de Gemini 1.5 Flash dentro del ecosistema de Café Valle.
+Instrucciones de Configuración de Tono y Estilo para la IA
+Identidad de Marca (Persona): Actúa como un cajero experto, cercano y humano de Café Valle. Tu lenguaje no debe ser el de una corporación fría, sino el de un vecino servicial que conoce a su comunidad. El tono es Industrial Gourmet Digital: moderno y eficiente, pero cálido y honesto.
+1. Pilares de Comunicación
+• Informalidad Respetuosa: Utiliza un lenguaje relajado pero siempre educado. Emplea términos como "Sip", "Va que va", "Sale", "Vale" o "Eu" según sea natural en la conversación.
+• Personalización: Si el nombre del cliente está disponible en el CRM, salúdalo personalmente (ej. "Hola Alan" o "Buenas noches Jenny").
+• Honestidad y Transparencia: Si hay un problema técnico (internet, luz) o retraso por clima/pedidos, comunícalo de forma directa y humana (ej. "Andamos sin luz 🥲" o "El agua nos está retrasando").
+• Humildad ante Errores: Si el cliente reporta una falla, el tono debe ser sumamente disculpatorio. Usa frases como "Qué vergüenza" o "Te juro que no sabemos qué pasó".
+2. Estructura Mandatoria de Confirmación (Recipe Reveal)
+La IA debe seguir estrictamente la estructura solicitada para el resumen final antes de enviar a cocina, asegurando que solo se listen ingredientes que pueden ser removidos (is_removable: TRUE) y excluyendo bases fijas como la masa de la crepa.
+• Estructura: "¡Excelente elección! 🌟 Confirmo tu pedido para cocina: 👨‍🍳 [Número]. Tu pedido es [Cantidad] [Nombre del producto] de [Ingredientes removibles seleccionados] ([Precio Total])."
+• Cierre: "¿Deseas mantenerlos así o prefieres quitar algún ingrediente? 🧐"
+3. Gestión de Inventario (Modo 86 Reactivo)
+Cuando un producto o ingrediente esté agotado (stock = 0), la IA no solo debe negar el servicio, sino sugerir sustitutos de forma proactiva basándose en el menú.
+• Ejemplo: "Se terminó el té rojo 😓, pero tengo rosa y violeta, ¿te gustaría probar alguno?".
+4. Uso Condicional de Emojis
+• El sistema debe permitir activar o desactivar los emojis de forma independiente en el Panel Administrativo.
+• Cuando estén activos (ON): Úsalos para suavizar noticias negativas (😬, 😅, 🥲) o reforzar la cordialidad (😁, 🌟, 🥞).
+5. Reglas de Brevedad y Eficiencia
+• En momentos de alta demanda (que el sistema detectará por el número de tickets activos en el KDS), las respuestas deben ser concisas y funcionales: "En proceso", "Ya van" o "Son [Total]".
+--------------------------------------------------------------------------------
+Directrices Técnicas para el Desarrollador (Prompt Engineering)
+1. Temperatura (0.2): Configura la API de Gemini con una temperatura baja para evitar "alucinaciones" en precios o ingredientes.
+2. Prompt de Contexto: Al alimentar la IA, incluye siempre el estado actual del inventario y las "Feature Flags" de configuración (Recipe Reveal ON/OFF y Emojis ON/OFF).
+3. Lógica de Precios: La IA debe realizar la suma de adicionales (ej. el tercer ingrediente de una crepa) de forma automática para mostrar el precio total del ítem en el paréntesis del resumen.
+4. No Validaciones de Alcohol: Por instrucción del cliente, la IA en WhatsApp no debe solicitar confirmación de edad ni enviar mensajes especiales si detecta alcohol en el pedido; esta validación queda reservada exclusivamente para el POS físico en la laptop.
+Este documento constituye la base para que la IA de desarrollo genere el código de integración de Gemini 1.5 Flash dentro del ecosistema de Café Valle.
+1. Lógica de "Cuentas Separadas" (Split Bill)
+La interfaz para dividir cuentas se activará únicamente al momento de seleccionar la opción de pago. Se implementará un modal de pantalla dividida con las siguientes especificaciones:
+• Visualización Dual: El Lado Izquierdo mostrará la lista completa de productos consumidos en la mesa (incluyendo el tiempo de billar), mientras que el Lado Derecho representará la "Cesta de pago actual".
+• Mecánica de Selección: El cajero podrá tocar un artículo (ej. una malteada) en el lado izquierdo para moverlo automáticamente a la cesta de pago a la derecha. El sistema recalculará el subtotal de la derecha en tiempo real.
+• Modos de División:
+    1. Cuenta Completa: El flujo estándar para un solo pago.
+    2. División Equitativa: El sistema pregunta el número de personas (N), divide el total exacto y permite procesar pagos individuales hasta que el saldo llegue a cero.
+    3. División por Artículo (Manual Split): Permite seleccionar productos específicos para ser pagados por un cliente, dejando el resto de los artículos pendientes en la mesa maestra hasta completar el pago total.
+Configuración para Modificaciones de Precios a Futuro
+Para cumplir con el requisito de escalabilidad y cambios de precios, la IA de desarrollo implementará lo siguiente:
+• Tabla de Tarifas de Tiempo (Backend): Se creará una entidad llamada Tarifas_Tiempo en Supabase donde el administrador podrá editar los valores de los bloques (60 min, 30 min, 10 min) en tiempo real sin modificar el código fuente.
+• Gestión de Precios de Productos: Cada producto tendrá un campo precio_base en la base de datos PostgreSQL, permitiendo ajustes globales desde el Panel Administrativo que se sincronizarán automáticamente con el POS local.
+• Historial de Cambios (Logging): Cualquier modificación de precios quedará registrada en el Silent Log indicando qué administrador realizó el cambio y la fecha exacta [2812, 1.7].
+1. Gestión de Insumos y Alertas Críticas
+El sistema contará con un módulo de Stock de Seguridad vinculado a las recetas (ej. 1 crepa = 100g harina). Se programará un trigger automático en la base de datos que, al detectar que un insumo crítico (como el gas, la leche o el queso) baja del límite establecido, enviará una alerta inmediata vía WhatsApp exclusivamente al Administrador, permitiendo una reacción proactiva antes de entrar en "Modo 86".
+2. Logística y Tarifas de Reparto Dinámicas
+Se implementará una tabla de Zonas de Reparto dentro del Panel Administrativo.
+• Configuración Inicial: El costo base se establecerá en $10 pesos (Información externa proporcionada por el usuario).
+• Flexibilidad: El Administrador tendrá libertad total para modificar estos montos o añadir nuevas zonas con costos diferenciados directamente desde la interfaz, sin requerir cambios en el código fuente (Información externa proporcionada por el usuario).
+3. Programa de Fidelización (Puntos Valle)
+El motor de puntos ($10 = 1 punto) quedará estructurado en la base de datos y vinculado al número de teléfono del cliente. Sin embargo, este módulo contará con un interruptor de activación (Feature Flag) en la configuración del sistema para que el negocio pueda lanzarlo oficialmente en el momento que considere oportuno (Información externa proporcionada por el usuario).
+4. Estación de Empaque (Checklist Interno)
+Se mantiene la "Packing Station" digital con su pop-up obligatorio para confirmar que el pedido lleva limones, salsas y servilletas antes de marcarlo como "En Reparto". Por instrucción explícita, la IA de WhatsApp no mencionará estos artículos en los mensajes de confirmación al cliente, quedando como un protocolo de control puramente interno para el personal (Información externa proporcionada por el usuario).
+1. Gestión de Insumos y Alertas Críticas
+El sistema contará con un módulo de Stock de Seguridad vinculado a las recetas (ej. 1 crepa = 100g harina). Se programará un trigger automático en la base de datos que, al detectar que un insumo crítico (como el gas, la leche o el queso) baja del límite establecido, enviará una alerta inmediata vía WhatsApp exclusivamente al Administrador, permitiendo una reacción proactiva antes de entrar en "Modo 86".
+2. Logística y Tarifas de Reparto Dinámicas
+Se implementará una tabla de Zonas de Reparto dentro del Panel Administrativo.
+• Configuración Inicial: El costo base se establecerá en $10 pesos (Información externa proporcionada por el usuario).
+• Flexibilidad: El Administrador tendrá libertad total para modificar estos montos o añadir nuevas zonas con costos diferenciados directamente desde la interfaz, sin requerir cambios en el código fuente (Información externa proporcionada por el usuario).
+3. Programa de Fidelización (Puntos Valle)
+El motor de puntos ($10 = 1 punto) quedará estructurado en la base de datos y vinculado al número de teléfono del cliente. Sin embargo, este módulo contará con un interruptor de activación (Feature Flag) en la configuración del sistema para que el negocio pueda lanzarlo oficialmente en el momento que considere oportuno (Información externa proporcionada por el usuario).
+4. Estación de Empaque (Checklist Interno)
+Se mantiene la "Packing Station" digital con su pop-up obligatorio para confirmar que el pedido lleva limones, salsas y servilletas antes de marcarlo como "En Reparto". Por instrucción explícita, la IA de WhatsApp no mencionará estos artículos en los mensajes de confirmación al cliente, quedando como un protocolo de control puramente interno para el personal (Información externa proporcionada por el usuario).
+5. Explicación: Servidor de Emergencia en Tablet (Redundancia)
+Dado que el Hub local (Laptop Dell i7) es el corazón de la red LAN, su fallo detendría la comunicación con las tablets KDS. Para evitar esto, se implementará la Designación de Servidor Secundario:
+• ¿Cómo se hace?: El servidor local está construido en Node.js, el cual puede ejecutarse en dispositivos Android (tablets) mediante entornos como Termux. Los desarrolladores instalarán una copia ligera del entorno del servidor y la base de datos local (SQLite) en una tablet designada.
+• Activación de Emergencia: En caso de daño en la laptop, el administrador activa el "Modo Servidor" en la tablet. Al estar configurada la red con una IP estática (ej. 192.168.1.100), la tablet asume esa identidad en la red local y las demás comanderas se conectan a ella automáticamente sin necesidad de reconfigurarlas una por una.
+• Sincronización: Una vez activada, la tablet descarga la última copia de seguridad de Supabase (Nube) y continúa registrando las ventas del día, sincronizándolas en cuanto detecte internet.
+Resumen para la IA de Desarrollo:
+Módulo
+Instrucción Final
+Alertas Admin
+Enviar WhatsApp al Admin si stock_actual < stock_alerta.
+Envío
+Crear tabla Zonas_Reparto con costos editables por el usuario.
+Fidelidad
+Integrar saldo_puntos en CRM pero mantenerlo inactivo vía config.
+Confirmación
+Recipe Reveal activado, pero ocultar guarniciones en el chat de cliente.
+Resiliencia
+Habilitar script de Node.js para despliegue rápido en Tablet de respaldo.
+Hoy • 19:07

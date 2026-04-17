@@ -1,0 +1,133 @@
+🎨 Especificación de Diseño Visual y Experiencia de Usuario (UI/UX)
+Proyecto: Sistema POS "Café Valle"
+Versión: 1.0 (Definitiva)
+Concepto Central: "Industrial Gourmet Digital"
+Destinatarios: Equipo de Frontend (React/Vue) y Diseño UI.
+1. Sistema de Diseño (Design System Foundation)
+El sistema debe transmitir modernidad, limpieza y apetito. Se prioriza el Dark Mode para reducir fatiga visual en turnos largos y ahorrar batería en móviles.
+1.1 Paleta de Colores (Códigos Hex)
+Fondo Base (Canvas): #1A1A1A (Gris Carbón Mate). No usar negro puro #000000 excepto en móviles OLED.
+Color Primario (Marca/Acción): #FF6B35 (Naranja Lava). Para botones principales, CTAs y precios destacados.
+Color de Acento (Texto/Iconos): #F7F4EA (Crema Batida). Para títulos y cuerpo de texto. Evita el blanco clínico #FFFFFF.
+Superficies (Tarjetas/Paneles): #252525 (Gris Elevado). Para diferenciar botones del fondo.
+Estados del Sistema:
+🟢 Éxito / Listo: #00C896 (Menta Vibrante).
+🔴 Error / Cancelar / Agotado: #FF4545 (Rojo Chile).
+🟡 Advertencia / Retraso: #FFC107 (Amarillo Mostaza).
+1.2 Tipografía
+Fuente Principal (UI): Inter o Roboto. (Legibilidad máxima, moderna).
+Uso: Menús, Botones, Nombres de Productos.
+Fuente Secundaria (Datos): JetBrains Mono o Roboto Mono.
+Uso: El Ticket, Precios, Tiempos en KDS. (Estilo "Recibo impreso").
+1.3 Formas y Texturas
+Radio de Borde (Border Radius): 12px general. 8px para elementos internos. Apariencia suave y amigable.
+Sombras (Depth): Sombras difusas suaves (box-shadow: 0 4px 14px 0 rgba(0,0,0,0.25)) para dar sensación de elevación.
+Glassmorphism (Vidrio): Usar fondos semitransparentes con desenfoque (backdrop-filter: blur(10px)) exclusivamente en Modales (Pop-ups) y menús flotantes.
+2. Layout y Vistas por Dispositivo
+2.1 💻 Vista Laptop (POS / Cajero)
+Resolución Base: 1366x768 (Optimizado para Touch y Mouse).
+Estructura: Grid de 3 Columnas Fijas.
+Columna 1: Navegación (15% ancho - Izquierda)
+Fondo: #1A1A1A (Oscuro).
+Elementos: Iconos grandes verticales (SVG Relleno) con etiquetas de texto pequeñas debajo.
+Estado Activo: El icono se ilumina en #FF6B35 y tiene un indicador vertical naranja a la izquierda.
+Indicadores de Estado: En la parte inferior, iconos pequeños de ☁️ (Nube) y 🖨️ (Impresora) con puntos de estado (Verde/Rojo).
+Columna 2: Rejilla de Productos (55% ancho - Centro)
+Fondo: #202020 (Ligeramente más claro).
+Componente Tarjeta de Producto:
+Cuadrada. Imagen de alta calidad ocupando el 60% superior.
+Nombre y Precio en la parte inferior sobre fondo oscuro.
+Badge +18: Icono rojo pequeño en esquina superior derecha para alcohol.
+Badge Agotado: Overlay semitransparente gris con texto "AGOTADO" (Modo 86).
+Columna 3: El Ticket Virtual (30% ancho - Derecha)
+Fondo: #F7F4EA (Color Crema/Papel). Inversión de color: Aquí el texto es oscuro (#1A1A1A).
+Cabecera: Pestañas grandes tipo "Tabs" para: [MESA], [LLEVAR], [DOMICILIO].
+Lista: Items con tipografía Mono. Botones de eliminación (Basura) en rojo tenue a la derecha.
+Footer: Botón gigante "COBRAR" en verde #00C896 que ocupa todo el ancho inferior.
+2.2 📱 Vista Móvil (Meseros / Comanderas)
+Enfoque: Operación con pulgares.
+Barra de Búsqueda: Flotante en la parte superior.
+Listado: Lista vertical con miniaturas a la izquierda y texto a la derecha.
+Acciones Gestuales (Swipe):
+Deslizar producto a la izquierda $\to$ Revelar botón "Eliminar" (Rojo).
+Deslizar producto a la derecha $\to$ Revelar botón "Editar/Notas" (Azul).
+Botón Flotante (FAB): Botón circular o "Pill" grande en la esquina inferior derecha: [Enviar a Cocina (3)].
+2.3 📺 Vista KDS (Cocina / Barra)
+Enfoque: Legibilidad a distancia (1-2 metros).
+Fondo: Negro absoluto.
+Tickets (Comandas):
+Se muestran como tarjetas rectangulares (estilo Kanban).
+Header del Ticket: Muestra #Mesa y Tiempo Transcurrido.
+Semáforo de Tiempo (Bordes):
+0-5 min: Borde Verde.
+5-10 min: Borde Amarillo.
+10+ min: Borde Rojo parpadeante suave.
+Acción: Tocar el ticket completo lo "tacha" visualmente y lo hace desaparecer con animación de desvanecimiento.
+2.4 🗺️ Vista Reparto (Logística)
+Mapa: Estilo de mapa personalizado (Dark Mode) usando la API de Google Maps Styling (Calles grises, agua azul muy oscuro, ruta en Naranja Neón).
+Card de Destino: Panel inferior deslizable. Muestra:
+Nombre Cliente.
+Botón [📍 Navegar] (Abre Waze/Maps).
+Foto Fachada: Imagen estilo "Polaroid" con borde blanco, clicable para hacer zoom.
+3. Interacciones Específicas (Micro-interacciones)
+3.1 El "Contador de Ingredientes" (Crepas)
+Este es un componente crítico para tu menú.
+Tipo: Modal (Ventana emergente) Glassmorphism.
+Visualización:
+Grid de ingredientes (iconos circulares o fotos).
+Barra de Progreso: "Ingredientes: 1/2".
+Lógica Visual:
+Al seleccionar el 1º y 2º: El borde del ingrediente se pone Verde. El precio dice + $0.
+Al seleccionar el 3º: El borde se pone Naranja. Aparece una etiqueta + $5.00.
+3.2 Cobro y Propina "Fantasma"
+Modal de Pago:
+Botones grandes: [EFECTIVO], [TARJETA], [TRANSFERENCIA].
+Al elegir Tarjeta:
+Aparece campo numérico gigante (para monto).
+Aparece campo obligatorio: [ Últimos 4 dígitos ].
+Propina: Un botón de texto simple y discreto debajo del total: (+ Agregar Propina). Al hacer clic, despliega un input pequeño. No invade, no molesta.
+3.3 El Kiosco (Auto-pedido)
+Modo Atractivo: Cuando nadie lo usa, reproduce un carrusel de videos (slow-motion) de café sirviéndose o chocolate cayendo sobre una crepa.
+Fotografía Hero: Al tocar la pantalla, las fotos de los productos son un 30% más grandes que en la caja.
+Upselling: Pop-up al finalizar: "¿Deseas agregar papas a tu orden?" con botones [Sí, ¡qué rico!] (Naranja brillante) vs [No, gracias] (Gris apagado).
+4. Recursos Gráficos Necesarios (Checklist para Diseñador)
+El equipo de diseño debe entregar:
+Iconografía: Set de iconos SVG "Solid" (Rellenos) y "Outline" (Línea) para la navegación.
+Placeholders: Imagen genérica de "Café Valle" para cuando un producto no tenga foto.
+Logo: Versión vectorizada (SVG) del logo en Blanco y en Naranja para encabezados.
+Sonidos (Opcional): Archivos .mp3 cortos para alertas de cocina ("Ding") y error ("Buzzer").
+Nota para el Desarrollador (CSS Framework):
+Se recomienda utilizar Tailwind CSS para implementar este diseño rápidamente.
+Configuración Dark Mode: class="dark" en el root.
+Colores: Extender la configuración del tema (tailwind.config.js) con los colores personalizados #FF6B35, etc.
+Este informe visual asegura que el sistema no solo funcione bien, sino que se vea increíble y sea intuitivo para tu personal y clientes.
+ANEXO:
+1. El Mapa de Mesas Dinámico (El "Dashboard")
+Es el corazón del local. Necesita representar 3 estados distintos de forma clara:
+Mesa de Billar: No es solo un cuadrado; debe tener un icono de reloj 🕒 que cambie de color:
+Verde: Tiempo libre corriendo.
+Amarillo: Faltan 5 min para que acabe el prepago.
+Rojo: Tiempo agotado (parpadeante).
+Unión de Mesas (Eventos): ¿Cómo sabe el mesero que la 1, 2 y 3 son una sola?
+Propuesta: Un borde de color continuo (un "glow" naranja) que encierre a las tres mesas en el mapa, eliminando los espacios entre ellas.
+2. La Interfaz del "Menú Secreto"
+No queremos que el cajero pierda tiempo buscando.
+Acceso: Un botón con un icono de candado o un ojo 👁️‍🗨️ que solo aparezca en la versión de la Laptop. Al presionarlo, se despliegan los productos "Legacy" con un borde de color distinto (ej. Morado o Azul) para diferenciarlos de los productos del menú actual.
+3. El Modal de "Cuentas Separadas" (Split Bill)
+Esta es la pantalla más compleja de diseñar.
+Visualización: Debe ser una pantalla dividida.
+Lado Izquierdo: Lista de productos consumidos.
+Lado Derecho: "Cesta de pago actual".
+Acción: El cajero toca un "Frappé" a la izquierda y este se mueve a la derecha. El sistema calcula el total solo de lo que está a la derecha.
+4. El Modal de "Consumo de Empleado"
+Privacidad: Al seleccionar "Pago con Vale de Empleado", debe aparecer un teclado numérico (Numpad) gigante y centrado para que el empleado ponga su PIN sin que el cliente de la fila lo vea fácilmente.
+Saldo: Una vez puesto el PIN, debe mostrar en una esquina: "Crédito disponible: $150.00".
+🛠️ Checklist Visual de Definición Final
+Para que el equipo de diseño no trabaje doble, confírmame estos detalles:
+¿Iconos o Fotos? En el KDS de cocina, ¿prefieres que solo aparezca el nombre en texto grande o una miniatura de la foto del producto? (El texto suele ser más rápido de leer en el "rush").
+Notificaciones de IA: Cuando la IA recibe un pedido por WhatsApp, ¿cómo debe aparecerle al cajero en la Laptop?
+Propuesta: Una burbuja flotante tipo "Messenger" que parpadee hasta que el cajero la abra para confirmar.
+Tickets de Gasto: En el módulo de gastos (Anexo 9), ¿queremos que la cámara se abra en una ventana pequeña dentro del sistema o que ocupe toda la pantalla para asegurar que la foto del recibo sea legible?
+Feedback Visual de "Listo": Cuando el cocinero marca "Listo", ¿quieres que el ticket desaparezca con una animación (ej. se desliza hacia arriba) o que simplemente se borre? (Las animaciones ayudan al cerebro a entender que la tarea terminó).
+Mi Opinión de Líder Técnico:
+Me gustaría sugerir un "Modo Nocturno Automático". Como tu negocio funciona mucho de noche, la interfaz debe ser oscura para no lastimar los ojos del personal, pero con los botones de "COBRAR" y "LISTO" en colores neón muy brillantes para que no haya errores.

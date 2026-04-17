@@ -1,0 +1,39 @@
+Café Valle - Prototype Walkthrough
+Summary of Accomplishments
+This prototype fulfills the "Industrial Gourmet Digital" vision and "Local-First / Híbrido" architecture required for Café Valle. Based on the documentation provided, the system was built across two main ecosystems:
+
+Local Hub Backend (Node.js + SQLite)
+Progressive Web App Frontend (React + Tailwind CSS + Vite)
+Backend Architecture
+SQLite Database: 
+backend/db/schema.sql
+ contains the complete relational model mimicking your future Supabase production structure. It includes tables for productos, transacciones_detalle, and configuration flags.
+Supabase Sync Worker: 
+backend/services/syncService.js
+ creates an automated queue that polls the local SQLite database for offline transactions and pushes them to Supabase (PostgreSQL) in the Cloud when internet is available (last-write-wins strategy).
+Automated Gmail Backups: 
+backend/services/backupService.js
+ uses node-cron to dump the database every day at 11:59 PM and attach it to an email sent via Nodemailer.
+WhatsApp IA Cortex (Gemini 1.5): 
+backend/services/aiService.js
+ structures the webhook for WhatsApp interaction. It retrieves the local SQLite menu context and passes it to Gemini 1.5 Flash using a strict System Prompt with rules for Emoji toggles and "Recipe Reveal" validation.
+Frontend Application
+POS Interface (
+src/pages/POS.jsx
+): Developed the requested 3-column layout.
+Left column features iconic navigation.
+Middle column displays a grid of items, simulating the Agotado tag and the +18 tag for alcoholic beverages.
+Right column contains the real-time Ticket with modifier logic (e.g., Deslactosada +15.00).
+Kitchen Display System (
+src/pages/KDS.jsx
+): A massive operational upgrade.
+It runs in full black/dark mode for high contrast on tablets.
+Features the "Traffic Light" algorithm: borders turn green (0-5m), yellow (5-10m), or pulse red (10m+).
+Includes a "Toggle View" that transitions from standard Ticket Kanban into the powerful Batching Mode (grouping 5x Frappés into a single task card).
+Admin Configuration (
+src/pages/AdminConfig.jsx
+): A secure, PIN-protected management interface where you can flip internal feature flags (like activating the Loyalty program, toggling "Blind Cut", or enabling Emojis) and updating external API Keys (Supabase, Google Maps, Cloudinary).
+Next Steps for Production
+Connect the React Frontend to the Node.js backend using socket.io-client for real-time KDS refreshing.
+Deploy the supabase/schema.sql natively to your Supabase instance to prepare the backend cloud.
+Plug in real Meta WhatsApp API keys.

@@ -1,0 +1,90 @@
+🛡️ Informe de Resiliencia Operativa N.º 4: Estandarización y Confirmación de Pedidos
+Para: Equipo de Desarrollo
+Fuente de Datos: Chats "Mama De Natali", "Atrás De Iglesia", "Chica Frappé Dorado"
+Enfoque: Transparencia de Recetas, Checklist de Empaque y Confirmación de Usuario.
+1. Fase de Expectativas: Ingredientes Implícitos vs. Explícitos
+Escenario Real (Caso Mama De Natali):
+Cliente: "Me da una [fresas con crema] porfa"1.
+Entrega: El producto llega.
+Cliente: "Disculpa no le pusiste lechera a las fresas verdad? O si lleva?"2.
+Negocio: "Si lleva. Gustas que te las cambiemos?"3.
+Cliente: "No así está bien... Solo que casi no me gusta la lechera"4.
+🚨 El Error Potencial: "La Receta Secreta"
+El cliente asume que el producto es solo fresas y crema. El negocio asume que obviamente lleva lechera (receta estándar). Resultado: Un cliente insatisfecho que se come algo que "casi no le gusta" o una merma por devolución.
+✅ La Solución Técnica: "Desglose de Ingredientes (Recipe Reveal)"
+Etiquetado de Alérgenos y Defaults:
+En la Base de Datos, el producto Fresas con Crema debe tener un campo ingredientes_default: ["Crema", "Lechera", "Canela"].
+Confirmación Proactiva (IA/Kiosco):
+Al seleccionar el producto, la interfaz debe mostrar los ingredientes estándar con "checks" marcados.
+Prompt de IA: En lugar de solo "Ok", la IA debe responder: "Una orden de Fresas. Se preparan con nuestra crema especial y un toque de lechera. ¿Las prefieres así o sin lechera?".
+Justificación: Anticiparse al disgusto del cliente antes de preparar.
+2. Fase de Empaque: El Olvido de los "No-Productos"
+Escenario Real (Caso Atrás De Iglesia):
+Cliente: "Me da tres órdenes de tacos de pastor"5.
+Entrega: El pedido llega.
+Cliente: "Oye disculpa no mandaste limones"6.
+Negocio: "Una disculpa"7.
+🚨 El Error Potencial: Ceguera de Ítems Gratuitos
+Los limones, servilletas, salsas y tenedores no aparecen en el KDS como productos a cocinar. Por tanto, el empacador (o repartidor) no tiene una lista visual que le recuerde echarlos a la bolsa. Es el error número 1 en delivery.
+✅ La Solución Técnica: "Estación de Despacho Digital (Packing Station)"
+Checklist de Salida (Bagging Screen):
+Antes de marcar la orden como EN_REPARTO, la App del Repartidor o Tablet de Barra debe mostrar un pop-up obligatorio:
+"¿La bolsa lleva...?"
+[ ] Limones 🍋
+[ ] Salsas 🌶️
+[ ] Servilletas 🧻
+Lógica Condicional:
+Si la orden tiene categoría: Alimentos Salados $\to$ Mostrar Limones/Salsas.
+Si la orden tiene categoría: Postres $\to$ Mostrar Cuchara/Servilleta.
+Impacto: Digitalizamos la memoria del empacador.
+3. Fase de Toma de Orden: El Error del Cliente (Capa 8)
+Escenario Real (Caso Chica Frappé Dorado):
+Cliente: "Me da un frappé de moka..."8.
+Entrega: Llega el pedido.
+Cliente: "Oye disculpa el frappé era de Oreo"9.
+Negocio: "Me pediste de moka ☹️ checa el msj de arriba"10.
+Cliente: "Ay perdón me equivoqué"11.
+Negocio: "No te preocupes ahorita te lo cambiamos"12.
+🚨 El Error Potencial: "Dijo / Dije"
+El cliente se equivoca al pedir. El negocio, por buena onda, asume el costo del error ("ahorita te lo cambiamos"), generando merma de un producto perfectamente bien hecho (Moka). Aunque el chat demuestra que el cliente se equivocó, el costo financiero lo paga el negocio.
+✅ La Solución Técnica: "Resumen de Confirmación Visual (The Recap)"
+Espejo de Orden (Mirroring):
+En IA/Chat: Antes de enviar la comanda a cocina, la IA debe enviar un resumen estructurado:"Confirmo tu orden:1x Frappé de MOKA (Café y Chocolate)1x Crepa Nutella/Plátano/NuezTotal: $XXX. ¿Es correcto?"
+En Kiosco: Pantalla final grande: "Estás pidiendo MOKA. ¿Confirmar?".
+Políticas de Cambio en Ticket:
+El ticket digital debe incluir una nota pequeña: "Orden generada según confirmación del cliente. Cambios por error de selección pueden generar costo extra." (Aunque decidas no cobrarlo, educa al cliente).
+4. Fase de Ubicación: Referencias Visuales
+Escenario Real (Caso Atrás De Iglesia):
+Cliente: "Atras de la iglesia"13131313.
+Repartidor: (Implícito) Debe saber cuál iglesia y qué puerta.
+🚨 El Error Potencial: Ambigüedad Geográfica
+"Atrás de la iglesia" puede ser cualquier calle colindante. Depende 100% de que el repartidor conozca la zona. Si contratas a alguien nuevo, se perderá.
+✅ La Solución Técnica: "Pinpoint GPS + Foto Fachada (Reconfirmación)"
+Uso del Módulo de Fachadas (ya diseñado):
+Este caso confirma la necesidad crítica de la Foto de Fachada que diseñamos en el Informe 1.
+Al ver el pedido "Atrás de la iglesia", el sistema debe mostrar al repartidor la foto de la puerta exacta.
+Nota de Navegación Persistente:
+Campo de texto libre en el perfil del cliente: instrucciones_entrega.
+"Casa portón negro, justo detrás de la cúpula". Esto se guarda una vez y sale siempre.
+Resumen Visual para Desarrolladores
+Módulo Afectado
+Error Operativo (Riesgo)
+Solución (Feature a Programar)
+Menú / Base de Datos
+Cliente asume ingredientes erróneos (Lechera).
+Recipe Reveal: Mostrar ingredientes default y preguntar preferencias.
+Logística / Salida
+Olvido de limones/salsas.
+Bagging Checklist: Pop-up obligatorio de condimentos según categoría.
+POS / IA
+Cliente pide mal (Moka vs Oreo).
+Confirmación Explícita: Resumen final de "Espejo" antes de imprimir comanda.
+CRM
+Direcciones vagas ("Atrás de iglesia").
+Notas de Entrega Persistentes: Campo fijo de instrucciones + Foto.
+💡 Conclusión de los 4 Informes
+Con este último informe, hemos cerrado el círculo de protección del sistema:
+Informe 1 (Arquitectura): Cómo funciona (Offline/Híbrido).
+Informe 2 (Yissi - Inventario): Evitar vender humo (Modo 86).
+Informe 3 (Abigail - Tiempos): Evitar ansiedad (ETA Dinámico).
+Informe 4 (Varios - Errores Humanos): Evitar olvidos y confusiones (Checklists y Confirmaciones).

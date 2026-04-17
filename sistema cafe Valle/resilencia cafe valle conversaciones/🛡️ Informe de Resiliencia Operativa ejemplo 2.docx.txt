@@ -1,0 +1,85 @@
+🛡️ Informe de Resiliencia Operativa N.º 2: Gestión de Recurrencia y Personalización
+Para: Equipo de Desarrollo
+Fuente de Datos: Chat "J Emmanuell Parke"
+Enfoque: Retención de Clientes, Modificadores Críticos y Automatización de Estatus.
+1. Fase de Pedido: Modificadores "Negativos" y Extras
+Escenario Real:
+Cliente: "2 burritos de pastor... Sin lechuga"1.
+Cliente: "Frappe de moka... con nuez"2.
+🚨 El Error Potencial: "Ceguera de Cocina"
+En un ticket estándar, los textos "Sin lechuga" suelen salir pequeños. El cocinero, por inercia muscular, le pone lechuga a todo. El cliente recibe algo que pidió explícitamente no tener, generando una mala experiencia y desperdicio si se devuelve.
+✅ La Solución Técnica: "Highlight de Modificadores"
+Diferenciación Visual en KDS:
+Adiciones (Extras): Texto normal o Azul. (Ej: + Nuez).
+Sustracciones (Sin): Texto en ROJO NEGRITA o Tachado. (Ej: 🚫 SIN LECHUGA).
+Lógica de Cobro de Extras:
+El sistema debe soportar modificadores con costo (Nuez = +$X) y sin costo (Sin Lechuga = $0). Al agregar "Nuez", el total debe actualizarse solo en el POS para evitar discrepancias en el cobro final.
+2. Fase de Negociación: Sustitución de Ingredientes
+Escenario Real:
+Cliente: "Crepa de chantilly con fresas"3.
+Negocio: "Ya no tengo fresas"4.
+Cliente: "Durazno tienes?" -> Negocio: "Si"5.
+🚨 El Error Potencial: El "Loop" de Consulta
+El cajero tiene que preguntar a cocina, luego escribir al cliente, esperar respuesta, y volver a confirmar. Si esto pasa en hora pico (9:00 PM), se detiene la fila.
+✅ La Solución Técnica: "Gestión de Stock de Modificadores"
+Inventario de Toppings:
+En la base de datos, Fresas no es solo un texto, es un insumo_id.
+Si stock_fresas < 100g, el POS debe mostrar una alerta amarilla. Si es 0, lo bloquea.
+Flujo de Sustitución Rápida:
+Si el usuario intenta seleccionar "Fresa" y está agotado, el sistema debe desplegar inmediatamente el modal: "Fresa Agotada. Sustitutos disponibles: [Durazno] [Plátano] [Nuez]".
+Esto permite al cajero (o a la IA) ofrecer la alternativa inmediatamente ("No hay fresa, ¿te pongo durazno?") sin tener que ir a preguntar a la cocina.
+3. Fase de Logística: "Lo de siempre" y Ubicaciones Guardadas
+Escenario Real:
+Negocio: "A la misma ubicación de la otra vez?"6.
+Cliente: "Si"7.
+🚨 El Error Potencial: Dependencia de la Memoria Humana
+El negocio recuerda "la ubicación de la otra vez" porque es un cliente habitual, pero si cambia el personal o se borra el chat, esa información se pierde. El cliente se frustra si tiene que volver a mandar ubicación o explicar cómo llegar.
+✅ La Solución Técnica: "Historial de Direcciones (CRM)"
+Persistencia de Datos:
+En la tabla Clientes, se debe guardar un array de direcciones_recientes.
+Estructura: { "alias": "Parque", "lat": 19.xxx, "lon": -99.xxx, "foto_fachada": "url..." }.
+Selección Rápida:
+Al ingresar el teléfono del cliente J Emmanuell, el sistema debe mostrar: [ Usar Dirección Guardada: Parque ].
+Esto llena automáticamente el mapa del repartidor sin necesidad de pedir GPS nuevamente.
+4. Fase de Notificación: El "Olvido" Humano
+Escenario Real:
+Cliente (10:04 PM): "Ya merito?"8.
+Negocio (10:04 PM): "Ya va para allá"9.
+Negocio (10:40 PM): "Una disculpa se me paso avisar"10.
+🚨 El Error Potencial: Silencio Radiofónico
+El negocio olvida avisar que el pedido salió. El cliente espera con incertidumbre ("¿Ya vendrán?", "¿Se les olvidó?"). Esto genera ansiedad y mensajes innecesarios que saturan al cajero.
+✅ La Solución Técnica: "Triggers de Estado Automáticos"
+Automatización (Sin intervención humana):
+Cuando el Repartidor (o Cocina) marca el pedido como EN_CAMINO o LISTO_PARA_RECOGER.
+Acción: El sistema dispara automáticamente el mensaje de WhatsApp: "🚀 ¡Tu pedido ha salido! Llevamos [Burritos Pastor, Frappe Moka]. Total: $XXX.".
+Beneficio: Elimina el "Se me pasó avisar". El sistema nunca olvida.
+5. Fase de Cobro: Cambio de Billetes
+Escenario Real:
+Cliente: "Traes cambio de 500?"11.
+🚨 El Error Potencial: Falta de Cambio
+El repartidor sale con cambio estándar ($100 o $200). Si el cliente paga con $500 y la cuenta es de $150, el repartidor no completa y tiene que ir a buscar cambio, enfriando la comida y perdiendo tiempo.
+✅ La Solución Técnica: "Calculadora de Denominación"
+Input de Pago:
+Al confirmar el pedido (Mesa o WhatsApp), el sistema debe tener un campo opcional: ¿Con cuánto paga?.
+Alerta al Repartidor:
+Si la cuenta es $150 y paga con $500, en la App del Repartidor (en letras grandes y naranjas) debe decir: "LLEVAR CAMBIO DE $350".
+Resumen Visual para Desarrolladores
+Módulo Afectado
+Error Operativo (Riesgo)
+Solución (Feature a Programar)
+KDS / Cocina
+Ignorar "Sin Lechuga" (Ceguera).
+Estilos Condicionales: Texto Rojo/Tachado para ingredientes eliminados.
+Inventario
+Ofrecer productos agotados (Fresas).
+Gestión de Stock en Modificadores: Bloqueo y sugerencia de sustitutos inmediata.
+CRM / Clientes
+Olvidar dónde vive el cliente frecuente.
+Direcciones Guardadas: Botón "Usar última ubicación" vinculado al teléfono.
+Notificaciones
+"Se me pasó avisarte".
+Auto-Webhook: Cambio de estado a En Reparto = WhatsApp automático.
+Caja / Reparto
+Repartidor sin cambio suficiente.
+Calculadora de Cambio: Alerta proactiva de cuánto efectivo llevar.
+Este segundo análisis confirma que la Automatización de Avisos y el Historial de Cliente son las prioridades para la Fase 2, ya que resuelven los dolores de cabeza recurrentes mostrados en este chat.

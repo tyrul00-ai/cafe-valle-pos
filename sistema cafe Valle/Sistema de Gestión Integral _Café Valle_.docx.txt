@@ -1,0 +1,40 @@
+Sistema de Gestión Integral "Café Valle"
+Versión: 1.0 (Full Stack Specification)
+Concepto: Industrial Gourmet Digital - Operación Híbrida y Resiliente.
+I. Arquitectura y Stack Tecnológico
+El sistema operará bajo un modelo Híbrido (Local-First): la operación no se detiene si falla el internet, sincronizando datos a la nube en cuanto hay conexión.
+Servidor Local (Hub): Laptop Dell i7 (11va Gen, 16GB RAM) ejecutando Node.js y SQLite.
+Base de Datos Nube: Supabase (PostgreSQL) para persistencia global, sincronización en tiempo real y CRM.
+Interfaz (Frontend): React PWA (Instalable en tablets y laptop) con Tailwind CSS.
+Cerebro IA: Gemini 1.5 Flash API para auto-respuesta en WhatsApp y procesamiento de lenguaje natural.
+Gestión de Medios: Cloudinary para optimización de fotos de fachadas y productos.
+Geolocalización: Google Maps Platform para logística de reparto.
+II. Operación y Experiencia del Cliente (UX)
+2.1 Gestión de Pedidos y Recetas
+Recipe Reveal: Desglose automático de ingredientes implícitos (ej. Queso en crepas) para confirmación del cliente.
+Modificadores con Diferencial: El sistema sumará automáticamente costos extra (ej. Salsa Búfalo vs Valentina) y gestionará sustituciones inteligentes entre grupos del mismo costo.
+Variables de Base: Selección forzosa de leche (Default: Deslactosada) con soporte para leches vegetales a futuro.
+2.2 KDS Puro (Cocina y Barra)
+One-Tap Interaction: Tocar un ítem para tachar, tocar el encabezado para cerrar ticket.
+Vista de Resumen (Batching): Opción de agrupar productos idénticos de diferentes órdenes (ej. "3x Frappe Oreo") para optimizar producción masiva.
+Checklist de Despacho: Antes de salir a reparto, el sistema obliga a marcar el envío de limones, salsas y servilletas según la categoría del pedido.
+2.3 Order Tracker y WhatsApp
+ETA Dinámico: El tiempo de entrega se calcula automáticamente basado en la carga actual del KDS.
+Seguimiento Real: El cliente recibe un link único para ver el estatus: Recibido → Preparando → En Camino.
+III. Administración, Finanzas y Seguridad
+3.1 Control de Caja y Arqueo
+Manager PIN: Se requiere autorización de gerente para anulaciones, borrado de productos enviados o descuentos.
+Silent Log: Cada acción crítica se registra de forma invisible en una tabla de auditoría.
+Arqueo Progresivo: Fase de entrenamiento con "Corte Abierto" y transición final a "Corte Ciego" (el cajero no sabe cuánto dinero espera el sistema).
+Gastos Menores: Módulo de registro de salidas de efectivo (gas, emergencias) con evidencia fotográfica obligatoria del recibo.
+3.2 Menú Especial y Empleados
+Menú Secreto: Productos "Legacy" visibles solo para el cajero (clientes antiguos).
+Vale de Empleado: Registro de consumo personal con PIN de seguridad, generando un reporte semanal automático para descuento en nómina (día de pago).
+Propinas: Gestión de "Bolsa Común" acumulando propinas digitales en una cuenta de pasivo para reparto semanal.
+IV. Entretenimiento y Eventos
+4.1 Módulo de Billar
+Time-Based Billing: Temporizadores dinámicos integrados en el mapa de mesas.
+Tarificación Automática: Cobro fraccionado por hora/media hora vinculado a la cuenta de consumo de la mesa.
+4.2 Gestión de Eventos
+Mesa Maestra: Unión lógica de mesas físicas (1 a 3) para una sola cuenta de cumpleaños/eventos.
+Split Bill (Cuentas Separadas): Opción visible solo al momento del pago para dividir por artículos específicos o partes iguales.

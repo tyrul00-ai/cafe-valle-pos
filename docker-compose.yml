@@ -1,0 +1,37 @@
+version: '3.8'
+
+services:
+  # The Local Hub Server (Node.js + SQLite)
+  backend:
+    build: 
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: cafe_valle_hub
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    volumes:
+      # Mount the DB directory so it survives container restarts
+      - ./backend/db:/app/db
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+      # IMPORTANT: Define these in a .env file next to this docker-compose.yml
+      - SUPABASE_URL=${SUPABASE_URL}
+      - SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY}
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - BACKUP_EMAIL_USER=${BACKUP_EMAIL_USER}
+      - BACKUP_EMAIL_PASS=${BACKUP_EMAIL_PASS}
+      - ADMIN_EMAIL=${ADMIN_EMAIL}
+
+  # For deploying the React App as a Web Server (if not using Electron)
+  # frontend:
+  #   build:
+  #     context: ./frontend
+  #     dockerfile: Dockerfile
+  #   container_name: cafe_valle_pos
+  #   restart: unless-stopped
+  #   ports:
+  #     - "80:80"
+  #   depends_on:
+  #     - backend

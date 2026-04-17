@@ -1,0 +1,553 @@
+📄 Informe de Especificación Técnica Detallada (DET)
+Proyecto: Sistema POS Híbrido "Café Valle"
+Versión: 1.1 (Actualización Kiosco, IA Base y Pre-Implementación)
+Destinatarios: Equipo de Desarrollo / Backend / Frontend
+Fecha: 13 de Diciembre de 2025
+I. Arquitectura y Fundamentos del Sistema (Backend / Cloud)
+I.A. Estructura de Conectividad y Resiliencia
+El sistema operará bajo un modelo Híbrido Asíncrono: Local-First with Cloud Sync.
+Servidor Local (Hub POS): La Laptop del Cajero actúa como el servidor LAN principal. Debe alojar un servicio WebSockets (ej. Socket.io, basado en Node.js) para la comunicación en tiempo real (KDS, Comanderas) y un servidor de base de datos relacional ligero (ej. SQLite, para la caché local de pedidos en curso).
+Sincronización Asíncrona: Implementar una Sync Queue con lógica de "last-write-wins" (última escritura gana) para los datos transaccionales (Ventas, Logs). Los datos no transaccionales (Menú, Recetas) se sincronizan de la Nube al Local en el inicio de sesión.
+Failover y Estado: La API debe incluir un endpoint /system/health que reporte el estado de la conexión a la Nube. Este estado debe reflejarse visualmente en el Frontend (íconos de Nube/Impresora).
+IP Estática: El servidor LAN debe ser configurado con una IP Estática local (ej., 192.168.1.100) para el descubrimiento de dispositivos KDS/Comandera.
+I.B. Modelo de Base de Datos y APIs (CRUD)
+Se utilizará una Base de Datos Relacional (PostgreSQL/Supabase) en la Nube.
+Entidad
+Campo Clave
+Descripción y Reglas de Integridad
+Clientes (CRM)
+telefono (PK)
+Único Identificador. Debe incluir nombre, direccion, gps_lat, gps_lon, y el campo url_foto_fachada.
+Productos
+id (PK)
+nombre, precio_base, categoria. Incluir campo reglas_modificadores_json: Objeto JSON para definir lógica de cobro extra y forzosos (ej. {“max_free”: 2, “costo_extra”: 5.00}).
+Inventario
+id (PK)
+nombre_insumo, unidad_medida, stock_actual, stock_alerta.
+Transacciones
+id (PK)
+Registro de venta. Incluir status_sincronizacion (LOCAL/PENDIENTE/OK) y tipo_servicio (MESA/DOMICILIO/LLEVAR/KIOSCO).
+Log_Auditoria
+id (PK)
+timestamp, usuario_id, accion (ej. ANULAR_VENTA, AJUSTE_INVENTARIO), detalle_json (Conteniendo valores antes y después). Inmutable.
+I.C. Almacenamiento de Medios
+Fotos de Menú/Fachadas: Deberán ser subidas a un servicio de Object Storage (AWS S3, Cloudinary). La Base de Datos solo almacenará el URL del recurso para mantener la eficiencia de las consultas.
+Compresión: El sistema de subida debe aplicar compresión automática y resolución máxima (ej. 1080px) para optimizar el consumo de datos y la velocidad de carga en los móviles.
+II. Lógica del Negocio (Business Logic)
+II.A. Módulo de Inventario y Costos
+Descuento Compuesto: La venta de un Producto debe activar un trigger que reste los Insumos asociados en la tabla Recetas.
+Entradas de Almacén: Creación de un endpoint /inventario/entrada que permita aumentar el stock_actual mediante un formulario que registre al proveedor_id y el costo_unitario de la compra.
+Módulo 86 (Agotado): La API debe exponer un endpoint /productos/{id}/set_limit que permita a los usuarios con rol Cocina/Barra establecer un límite numérico. Cuando el límite es 0, la propiedad estado: AGOTADO se propaga al Frontend, deshabilitando el botón de venta.
+II.B. Módulo de Transacciones y Seguridad (Logging)
+Propina Discreta: El endpoint /ventas/cerrar debe aceptar un campo opcional monto_propina. Este monto no afectará al cálculo del Costo de Venta (COS) ni al inventario; solo se registra en la transacción para el Arqueo.
+Validación de Pago Tarjeta: En la interfaz de pago, al seleccionar TARJETA, el sistema debe forzar al cajero a ingresar los últimos 4 dígitos del voucher bancario. Este dato debe ser registrado en la tabla Transacciones como prueba de validación humana.
+Arqueo: La función de cierre de turno debe calcular el Balance_Esperado (Fondo_Inicial + Ventas_Efectivo - Gastos_Retiro) para comparar con el Efectivo_Contado por el cajero, registrando la diferencia (Diferencia_Cuadre).
+II.C. Módulo de Reparto y Georreferenciación
+Flujo de Captura: La App Repartidor debe solicitar permisos de Geolocalización (GPS). Al activar Guardar Ubicación, debe tomar Coordenadas_GPS (lat/lon) y forzar la captura de una Foto_Fachada antes de cerrar la orden.
+Consumo: La App Repartidor consumirá las APIs de Google Maps (o equivalente) para transformar las coordenadas en un mapa navegable y mostrar el URL_Foto_Fachada al iniciar el reparto.
+III. Diseño de Interfaz de Usuario (Frontend)
+El diseño visual es "Industrial Gourmet Digital" (Dark Mode, Naranja/Carbón/Crema Batida). La prioridad es la UX Táctil y la mínima fricción.
+III.A. Interfaz de Cajero (Laptop / Hub POS)
+Layout: Grid de 3 columnas (15% Navegación | 55% Productos | 30% Ticket).
+Contador de Modificadores (Crepas): Uso de Componentes Dinámicos. Al seleccionar el producto, un componente modal aparece con checkboxes que tienen lógica de contador: if (count <= reglas_modificadores.max_free) { price = 0 } else { price = reglas_modificadores.costo_extra }.
+Modalidad de Pedido: Botones de Pestaña (Tabs) en la parte superior del Ticket para alternar entre MESA, LLEVAR, DOMICILIO.
+III.B. KDS (Cocina y Barra) y Comanderas (Meseros/Reparto)
+KDS: Alto contraste. El cambio de estado (PENDIENTE $\to$ LISTO) debe ser mediante un evento táctil y un websocket de actualización de estado para que el cajero vea el progreso.
+UI Móvil: Optimización para pantallas pequeñas. Implementar una Barra de Búsqueda Flotante para acceso rápido.
+III.C. Futura Integración de IA Conversacional (Preparación)
+Normalización de Datos: El equipo de Backend debe anticipar la necesidad de una tabla de Sinónimos_Producto (ID_Producto, Frase_Comun). Esto permitirá que, cuando el cliente diga "Mágica", la IA lo mapee al ID_Producto correcto (ej. Crepa con Nutella).
+Endpoints de Consulta: Los endpoints del menú y modificadores deben ser limpios y legibles por máquina (ej. /api/v1/menu/json), listos para ser consumidos por un LLM (Large Language Model).
+Este es el Informe de Especificación Técnica Detallada (DET) Versión 2.0, actualizado específicamente para el equipo de desarrollo.
+Incluye la selección definitiva del Stack Tecnológico y Servicios (SaaS/PaaS). He seleccionado estos servicios basándome en tres criterios:
+Costo-Eficiencia: Tienen "Capas Gratuitas" (Free Tiers) generosas que cubren la operación de una sola sucursal sin costo mensual inicial.
+Escalabilidad: Permiten crecer sin tener que reescribir el código.
+Idoneidad: Son los mejores para una arquitectura Híbrida/Offline y manejo de medios.
+📄 Informe de Especificación Técnica: Sistema "Café Valle"
+Versión: 2.0 (Stack Definido & Servicios)
+Fecha: 13 de Diciembre de 2025
+Arquitectura: Híbrida (Local-First + Cloud Sync)
+I. Stack Tecnológico y Servicios Seleccionados
+Para construir este sistema mediante código a medida, se requiere la siguiente infraestructura. El equipo de desarrollo debe configurar cuentas en estas plataformas.
+1. Backend en la Nube & Base de Datos: Supabase
+¿Qué es? Una alternativa Open Source a Firebase, basada en PostgreSQL.
+¿Por qué este servicio?
+Relacional: A diferencia de Firebase (NoSQL), Supabase usa SQL. Esto es crítico para tu Inventario y Recetas (relaciones estrictas: 1 Producto tiene N Ingredientes).
+Real-time: Tiene suscripciones en tiempo real para sincronizar cambios hacia la Laptop.
+Costo: Su capa gratuita soporta hasta 500MB de base de datos y ancho de banda suficiente para empezar.
+2. Almacenamiento de Imágenes (Media): Cloudinary
+¿Qué es? Servicio de gestión de imágenes y video en la nube.
+¿Por qué este servicio?
+Optimización Automática: Cuando el repartidor sube la foto de la fachada (3MB), Cloudinary la comprime y redimensiona automáticamente a formato WebP (50KB) antes de guardarla. Ahorra datos móviles y espacio.
+Costo: Plan gratuito muy generoso para miles de transformaciones mensuales.
+3. Mapas y Geolocalización: Google Maps Platform
+¿Qué es? La suite de APIs de mapas de Google.
+¿Por qué este servicio?
+Precisión: Es el estándar en México. OpenStreetMap suele fallar en números de casas en zonas semi-urbanas.
+APIs Necesarias: Maps JavaScript API (Visualización), Geocoding API (Coordenadas a Dirección), Places API (Autocompletado).
+Costo: Google da $200 USD de crédito mensual gratis. Para un solo local, es virtualmente gratis.
+4. Mensajería (Delivery): WhatsApp Business API (Meta)
+¿Qué es? API oficial de Facebook/Meta.
+¿Por qué este servicio?
+Oficialidad: Evita bloqueos que ocurren con bots no oficiales.
+Costo: Las primeras 1,000 conversaciones iniciadas por el servicio (Service-Initiated) suelen tener costo, pero las iniciadas por el usuario (User-Initiated) tienen ventana gratuita de 24h. Alternativa si se complica el desarrollo: Usar un proveedor intermediario como Twilio, pero se recomienda ir directo a Meta para reducir costos a largo plazo.
+5. Entorno Local (Laptop Server): Node.js + SQLite
+¿Qué es? El motor de ejecución y la base de datos local.
+¿Por qué esto?
+Node.js: Maneja Socket.io excelente para la comunicación en tiempo real (KDS) dentro de la red local.
+SQLite: Es una base de datos que es un solo archivo. No requiere instalar servidores pesados en la laptop. Es perfecta para guardar las ventas del día si se va el internet.
+6. Frontend (Interfaz): React (Vite) + Tailwind CSS
+¿Qué es? Librería para construir interfaces de usuario y framework de diseño.
+¿Por qué esto?
+PWA (Progressive Web App): Permite "instalar" la web como una App en la Laptop y Tablets, permitiendo el funcionamiento Offline (Service Workers).
+Componentes: Facilita crear los botones complejos de "Crepas" y reutilizarlos.
+II. Arquitectura Lógica Detallada
+II.A. Sincronización de Datos (El Reto Principal)
+El sistema no puede depender de que haya internet para cobrar.
+Modo Offline (Default): La Laptop escribe primero en su SQLite local.
+Cola de Sincronización (Sync Queue): Un proceso en segundo plano ("Worker") revisa si hay conexión a Supabase.
+Si hay internet: Sube las ventas locales a la Nube y marca como synced: true.
+Si no hay internet: Acumula las ventas y reintenta cada 5 minutos.
+Conflictos: Se usará la estrategia "Last Write Wins" (La última modificación gana) o prioridad al Servidor Local para inventarios del día.
+II.B. Flujo de Datos del KDS (Cocina)
+Protocolo: WebSockets (Socket.io) sobre LAN (Red Local Wi-Fi).
+Funcionamiento:
+Cajero crea orden $\to$ Laptop Server.
+Laptop Server emite evento new_order $\to$ Tablet Cocina (IP Local).
+Latencia: < 100ms (Instantáneo). No sale a internet, por lo que es rapidísimo.
+III. Especificaciones Funcionales por Módulo
+1. Punto de Venta (POS) - Laptop
+Tecnología: React PWA.
+Hardware: Laptop Windows + Impresora Térmica USB/Red.
+Requerimiento Crítico:
+Impresión directa (Raw Printing) sin diálogo de navegador. Usar librerías como QZ Tray o WebUSB para enviar comandos ESC/POS directo a la impresora térmica.
+Manejo de "Modales" (Pop-ups) obligatorios para selección de modificadores de productos (Salsas, Ingredientes extra).
+2. Módulo de Inventario & Recetas
+Tecnología: Base de Datos Relacional (Supabase).
+Lógica:
+Trigger de Base de Datos: ON INSERT venta_detalle -> UPDATE inventario SET stock = stock - (receta.cantidad).
+Esto asegura que el descuento sea atómico y preciso.
+3. Módulo de Delivery & Fachadas
+Tecnología: Google Maps API + Cloudinary + React (Móvil).
+UX Repartidor:
+Botón Capturar Ubicación: Llama a navigator.geolocation del navegador móvil.
+Botón Foto: Input tipo capture="environment" (Cámara trasera). Sube asíncronamente a Cloudinary.
+4. Kiosco de Auto-Servicio
+Tecnología: React (Mismo código que POS pero en "Modo Kiosco").
+Restricción: Navegación bloqueada. Sin acceso a "Cierre de Caja" ni "Configuración".
+Flujo: Selección $\to$ Resumen $\to$ Generar Ticket con Código de Barras $\to$ "Pague en Caja".
+IV. Seguridad y Control
+IV.A. Control de Acceso (RBAC)
+Admin: Acceso total (Configuración, Usuarios, Costos).
+Cajero: Ventas, Clientes, Arqueo. (Bloqueado: Inventario, Recetas).
+Mesero/Repartidor: Solo Crear Orden y Ver sus órdenes activas.
+Autenticación: PIN de 4-6 dígitos para operación rápida local. Login con correo/password para acceso Administrativo en la Nube.
+IV.B. Logging (Auditoría)
+Se creará una tabla audit_logs en Supabase.
+Eventos a registrar obligatoriamente: ANULACION_TICKET, APERTURA_CAJON_SIN_VENTA, CAMBIO_PRECIO, INGRESO_SISTEMA, MERMA_INVENTARIO.
+Este documento debe ser entregado al Líder Técnico del proyecto. Con la Laptop configurada, la impresora lista y las cuentas de Supabase, Cloudinary y Google Maps creadas, el desarrollo puede comenzar inmediatamente.
+📝 Anexo al Informe Técnico: Integración de IA (Gemini API)
+Instrucción para Desarrolladores: Agregar este servicio al Stack Tecnológico y al flujo de mensajería inmediatamente.
+1. Servicio de Inteligencia Artificial: Google Gemini API
+Plataforma: Google AI Studio.
+Modelo a usar: Gemini 1.5 Flash (Es el modelo más rápido y económico, ideal para respuestas instantáneas de chat).
+Costo: Cuenta con una capa gratuita ("Pay-as-you-go" con Free Tier) suficiente para miles de mensajes al mes.
+Credenciales: Se requiere generar una GEMINI_API_KEY en Google AI Studio.
+2. Arquitectura del Chatbot (Flujo RAG Simplificado)
+El sistema no debe "alucinar" respuestas. Usaremos una técnica llamada RAG (Retrieval-Augmented Generation) simplificada para que Gemini sepa tu menú.
+El Flujo Técnico:
+Entrada: Llega mensaje de WhatsApp $\rightarrow$ Webhook en tu Servidor (Node.js).
+Contexto (El "Prompt"): Tu servidor construye un mensaje invisible para el usuario pero visible para Gemini:"Actúa como el cajero experto de Café Valle. Usa este menú JSON: { ...datos reales de Supabase... }. El cliente pregunta: [Mensaje del Cliente]. Responde corto y amable."
+Procesamiento: Se envía ese texto a la Gemini API.
+Salida: Gemini responde con texto natural $\rightarrow$ Tu servidor lo envía a WhatsApp.
+3. Reglas de Seguridad para la IA
+Temperatura: Configurar en 0.2 (Baja creatividad). Queremos que sea preciso con los precios, no que invente poemas.
+Safety Settings: Bloquear contenido de odio o inapropiado (filtro nativo de Gemini).
+Límite de Acción: La IA solo responde dudas. Si el cliente quiere confirmar el pedido, la IA debe generar un link o instruir al sistema para crear la orden, no procesar el pago ella misma (por seguridad inicial).
+¡Tienes un instinto operativo muy afilado! Ambas ideas son vitales para una operación de alto volumen y, te confirmo: NO estaban explícitamente detalladas en el nivel técnico necesario en los informes anteriores.
+Aquí te doy mi opinión técnica y luego procedo a generar el anexo.
+🧐 Mi Opinión Técnica
+Consulta de Estado (Customer Tracker):
+Veredicto: Indispensable.
+Por qué: Reduce la ansiedad del cliente y, lo más importante, elimina la pregunta "¿Cuánto le falta a mi pedido?" que interrumpe a los meseros y cajeros. Si el cliente lo ve en su celular, no te quita tiempo.
+Implementación: Un enlace web simple que se envía por WhatsApp o se abre con el QR del ticket.
+Producción por Lotes en KDS (Batching / Aggregation):
+Veredicto: Genialidad Operativa.
+Por qué: En la industria se llama "All Day View" o "Consolidated View". Si tienes 4 tickets distintos y en total suman 5 Frappes de Oreo, es ridículo licuar 5 veces. Licuar una vez para 5 vasos ahorra minutos valiosos y electricidad.
+Implementación: Un botón en la Tablet KDS que cambie la vista de "Por Ticket" a "Por Producto".
+Aquí tienes el documento formal para entregar a los desarrolladores.
+📝 Anexo Técnico 3: Optimización Operativa y Experiencia de Cliente
+Proyecto: Sistema POS "Café Valle" Prioridad: Alta (Integrar en Fase 2 de Desarrollo)
+1. Módulo de Rastreo de Pedido (Order Tracker) web
+Objetivo: Permitir que el cliente consulte el estatus de su orden en tiempo real sin interactuar con el personal.
+A. Funcionamiento Lógico
+Generación de Link Único:
+Al crear una venta, el sistema generará un UUID (Identificador único universal, ej: cafevalle.com/track/a1b2-c3d4) para esa transacción. No usar IDs secuenciales (ej. pedido 100, 101) por privacidad.
+Distribución:
+Este link se envía automáticamente en el mensaje de confirmación de WhatsApp.
+Se imprime como código QR al final del ticket físico.
+B. Interfaz de Usuario (Web View - Cliente)
+Diseño: Minimalista, ultra-ligero (carga rápida en móviles).
+Estados Visuales (Stepper):
+🕒 Recibido: (Gris) "Tu orden está en fila".
+🔥 En Preparación: (Naranja Animado) "Estamos cocinando/preparando tu pedido".
+✅ Listo: (Verde Vibrante) "¡Pasa a recogerlo!" o "Saliendo a reparto".
+Sin Login: El cliente no necesita usuario ni contraseña, solo el link.
+2. Módulo de Producción Agrupada (KDS Batching)
+Objetivo: Agrupar productos idénticos de diferentes órdenes activas para producción masiva (ej. licuadora llena), optimizando tiempos en Barra y Cocina.
+A. Interfaz KDS (Modificación)
+Se añadirá un Interruptor (Toggle) en la parte superior de la Tablet de Cocina/Barra:
+Opción A: [ VISTA TICKETS ] (Vista actual: Orden #1, Orden #2).
+Opción B: [ VISTA RESUMEN ] (Nueva vista aglomerada).
+B. Lógica de la "Vista Resumen"
+Agrupación (Query): El sistema debe consultar todas las órdenes con estado PENDIENTE y agruparlas por producto_id + modificadores.
+Ejemplo: Si Ticket #10 pide "1 Frappe Oreo" y Ticket #12 pide "2 Frappe Oreo".
+Vista Resumen muestra: [ 3x Frappe Oreo ] (En una tarjeta grande y llamativa).
+Detalle de Destino: Dentro de la tarjeta de resumen, debe indicar en pequeño a quién pertenecen: "Ticket #10 (1), Ticket #12 (2)".
+C. Interacción de Completado (Mass Complete)
+Acción: Al tocar la tarjeta [ 3x Frappe Oreo ] y marcarla como "LISTO".
+Efecto en Backend: El sistema busca las órdenes individuales (#10 y #12) y marca solo ese producto como terminado en ambas órdenes simultáneamente.
+Beneficio: Con un solo toque, el barista actualiza el estado de múltiples clientes.
+Instrucción para Desarrolladores: El "Order Tracker" requiere un endpoint público de solo lectura (GET /api/track/:uuid). La "Vista Resumen" es una lógica puramente de Frontend en el KDS (filtrado y agrupación de arrays), no requiere cambios en la base de datos, solo en la visualización de la Tablet.
+📝 Anexo Técnico 4: Estandarización y Confirmación de Pedidos
+Proyecto: Sistema POS "Café Valle"
+Objetivo: Eliminar errores de "asunción" (lo que el cliente cree vs. lo que es), olvidos en el empaque y confusiones en la toma de orden.
+1. Fase de Expectativas: Ingredientes Implícitos vs. Explícitos
+Problema Detectado: El cliente asume que un producto NO lleva cierto ingrediente (ej. lechera en fresas con crema), pero la receta estándar del negocio SÍ lo lleva.
+Solución Técnica: "Desglose de Ingredientes (Recipe Reveal)"
+Etiquetado de Defaults:
+En la Base de Datos, cada producto debe tener un campo ingredientes_default (ej. ["Crema", "Lechera", "Canela"]).
+Confirmación Proactiva (IA/Kiosco):
+Al seleccionar el producto, el sistema no debe solo confirmar. Debe exponer la receta base.
+Ejemplo de Prompt IA: "Una orden de Fresas. Se preparan con nuestra crema especial y un toque de lechera. ¿Las prefieres así o sin lechera?".
+Objetivo: Anticiparse al disgusto del cliente antes de preparar.
+2. Fase de Empaque: El Olvido de los "No-Productos"
+Problema Detectado: Limones, salsas, servilletas y cubiertos no aparecen en la pantalla de cocina (KDS), por lo que se olvidan frecuentemente al empacar.
+Solución Técnica: "Estación de Despacho Digital (Packing Station)"
+Checklist de Salida (Bagging Screen):
+Implementar un pop-up obligatorio en la App del Repartidor o Pantalla de Barra antes de marcar EN_REPARTO.
+"¿La bolsa lleva...?"
+[ ] Limones 🍋
+[ ] Salsas 🌶️
+[ ] Servilletas 🧻
+Lógica por Categoría:
+Si la orden es Salados $\to$ Mostrar Limones/Salsas.
+Si la orden es Postres $\to$ Mostrar Cuchara/Servilleta.
+3. Fase de Toma de Orden: El Error del Cliente
+Problema Detectado: El cliente pide una cosa (ej. Moka) pero quería otra (ej. Oreo), y el negocio termina asumiendo el costo del cambio por cortesía.
+Solución Técnica: "Resumen de Confirmación Visual (The Recap)"
+Espejo de Orden (Mirroring):
+En IA/Chat: Antes de enviar a cocina, enviar un resumen estructurado final.
+"Confirmo tu orden: 1x Frappé de MOKA (Café y Chocolate). ¿Es correcto?"
+En Kiosco: Pantalla final de confirmación grande.
+Nota de Responsabilidad:
+Incluir en el ticket digital: "Orden generada según confirmación del cliente." para educar sobre la selección correcta.
+4. Fase de Ubicación: Referencias Visuales
+Problema Detectado: Direcciones ambiguas como "Atrás de la iglesia" que dependen de que el repartidor conozca la zona de memoria.
+Solución Técnica: "Pinpoint GPS + Foto Fachada"
+Reconfirmación Visual:
+Al recibir una dirección vaga, el sistema debe mostrar al repartidor la Foto de Fachada (capturada en el Módulo de Georreferenciación previamente diseñado).
+Notas de Navegación Persistentes:
+Campo de texto libre en el perfil del cliente (instrucciones_entrega) que se guarda una vez y aparece siempre (ej. "Portón negro justo detrás de la cúpula").
+📝 Anexo Técnico 5 (Versión Extendida): Gestión Avanzada de Ingredientes, Modificadores y Atributos
+Proyecto: Sistema POS "Café Valle"
+Objetivo: Eliminar la ambigüedad en recetas, automatizar guarniciones y gestionar costos de sustitución.
+1. Arquitectura de Datos: El "Ingrediente Inteligente" (Backend)
+No basta con saber que un producto lleva "Lechera". El sistema necesita saber cómo comportarse con ese ingrediente. Se requiere ampliar la tabla Ingredientes_Producto con estas banderas booleanas:
+Campo Nuevo
+Tipo
+¿Para qué sirve?
+Ejemplo Práctico
+is_removable
+BOOL
+Define si el cliente puede quitarlo.
+Masa de Crepa: FALSE (No puedes pedir una crepa sin masa). Lechera: TRUE (Sí puedes pedir sin lechera).
+is_printable
+BOOL
+Define si este ingrediente "base" debe salir impreso en el ticket de cocina por defecto.
+Queso: TRUE (Para que el cocinero recuerde ponerlo). Sal: FALSE (Se asume, no saturar el ticket).
+is_allergen
+BOOL
+Activa una alerta visual roja en el KDS.
+Nuez/Cacahuate: TRUE. Si el cliente pide "Sin Nuez", el sistema alerta "CUIDADO: ALÉRGENO".
+costo_sustitucion
+DEC
+Precio si se pide como extra.
+Queso: $15.00.
+2. Lógica de "Variables de Base" (El Flujo de Leches)
+Para resolver el tema de la Leche Deslactosada vs. Entera vs. Vegetal, implementaremos el concepto de "Grupo de Selección Forzosa con Default".
+Configuración del Grupo:
+Nombre: Tipo de Leche.
+Regla: Min: 1, Max: 1 (Debe elegir exactamente una).
+Lógica de Precios Delta (Diferencial):
+Leche Deslactosada (Default): Precio: +$0.
+Leche Entera: Precio: +$0.
+Leche Almendra: Precio: +$15.
+El sistema solo suma al total si la selección tiene un delta positivo.
+UI (Frontend):
+El botón "Deslactosada" aparece pre-seleccionado. Esto agiliza la toma de orden en el 90% de los casos, pero deja la puerta abierta al cambio.
+3. Visualización de Ingredientes Implícitos (El "Recipe Reveal")
+Para evitar el caso de "No sabía que llevaba lechera", el sistema debe exponer los ingredientes is_removable + is_default al usuario final.
+En Kiosco / Menú Digital:
+Debajo del título, mostrar "Etiquetas de Ingredientes" (Chips) con una "X" pequeña.
+[ x Queso Manch. ] [ x Salsa Italiana ] [ x Pepperoni ].
+Si el usuario toca la "X" del Queso, el chip se vuelve gris y tachado: [ Sin Queso ].
+En Chatbot/IA:
+La IA debe leer el array ingredientes_base y formular la confirmación:"Entendido, Crepa de Pepperoni. Incluye nuestra base de queso manchego y salsa. ¿Todo bien o quitamos algo?"
+4. Gestión de Guarniciones y Consumibles (Nuevo - Caso "Limones")
+Los limones, servilletas y salsas no son ingredientes de cocina, son Atributos de Despacho.
+Vinculación por Categoría:
+Crear tabla Reglas_Despacho.
+Regla: Si Categoria == 'Salados' ENTONCES Incluir_Grupo('Salsas_Limones').
+Regla: Si Categoria == 'Frappes' ENTONCES Incluir_Grupo('Popote_Servilleta').
+Checklist de Salida (Bagging):
+Estos ítems NO aparecen en la pantalla de Cocina (para no distraer al cocinero).
+Aparecen SOLO en la App del Repartidor o en la Pantalla de Barra ("Expediter") al momento de empacar.
+Esto soluciona el error del chat "Atrás de la Iglesia" donde faltaron limones.
+5. Lógica de Sustitución Inteligente (Swap Logic)
+Para evitar pérdidas cuando el cliente cambia ingredientes (Ej: "Cambia el jamón por más pepperoni").
+Escenario: Cliente pide "Crepa Jamón", pero dice "Sin Jamón, Ponle Pepperoni".
+Error Común: El cajero marca Sin Jamón ($0) y Extra Pepperoni (+$20). El cliente se enoja porque le cobran extra por "quitar" algo.
+Solución Técnica:
+El sistema debe detectar si los ingredientes pertenecen al mismo Grupo de Costo (Ej: "Proteínas Básicas").
+Si Grupo(Jamón) == Grupo(Pepperoni), el sistema cobra solo el diferencial (o $0 si valen lo mismo), en lugar de cobrar el extra completo.
+Resumen de Cambios para el Equipo de Desarrollo
+DB: Agregar flags is_removable, is_printable, is_allergen a ingredientes.
+Backend: Implementar lógica de grupos de selección forzosa (para leches).
+Frontend: Mostrar "Chips" de ingredientes borrables en la UI de pedido.
+Logística: Crear el módulo Reglas_Despacho para automatizar limones y servilletas en la pantalla de entrega.
+📝 Anexo Técnico 6: Administración Financiera y Reglas de Negocio Avanzadas
+Proyecto: Sistema POS "Café Valle"
+Objetivo: Definir seguridad de caja, lógica de precios mixtos, gestión de propinas y preparación para escalabilidad (fidelidad/combos).
+1. Seguridad y Arqueo de Caja
+A. Permisos de Anulación (Manager PIN)
+Restricción: El rol CAJERO NO tiene permisos para:
+Anular un ticket ya cobrado.
+Borrar un producto de una comanda ya enviada a cocina.
+Aplicar descuentos manuales.
+Flujo de Aprobación:
+Cajero intenta borrar un ítem enviado.
+El sistema bloquea la pantalla y solicita: "Ingrese PIN de Gerente".
+Se introduce el PIN (ej. 9999).
+Silent Logging (Registro Silencioso): El sistema permite la acción y automáticamente graba en la tabla audit_log:
+evento: "ANULACION_ITEM"
+autorizo: "GERENTE"
+usuario_caja: "JUAN"
+monto_afectado: $150.00
+fecha_hora: Timestamp.
+B. Modalidad de Corte de Caja (Training vs. Blind)
+Se implementará un "Feature Flag" (Interruptor de Configuración) en el panel de Admin para cambiar el modo de arqueo según la madurez del equipo.
+Modo 1: Corte Abierto (Entrenamiento)
+Al cerrar turno, el sistema muestra: "El sistema espera: $5,000. Tú contaste: $xxxx".
+Objetivo: Ayudar al cajero nuevo a encontrar sus errores al momento.
+Modo 2: Corte Ciego (Producción - Default Futuro)
+Al cerrar turno, el sistema OCULTA el monto esperado.
+Pantalla: "Ingresa el efectivo contado: [ $____ ]".
+Al confirmar, el sistema guarda la diferencia internamente y solo el Gerente/Dueño puede ver el reporte de sobrantes/faltantes.
+2. Lógica de Menú Avanzada (Mitad y Mitad)
+A. Lógica Pizza (Precio Mayor)
+Selección: El usuario elige "Pizza Combinada".
+Interfaz: Debe seleccionar "Sabor A" y "Sabor B".
+Algoritmo de Precio:
+Precio_Final = MAX(Precio_Sabor_A, Precio_Sabor_B)
+Ejemplo: Mitad Pastor ($150) / Mitad Queso ($100) $\rightarrow$ Cobra $150.
+B. Lógica Crepas (Base + Extra)
+Aquí la lógica cambia porque una crepa "Mitad y Mitad" es operativamente una crepa con doble ingrediente distribuido diferente.
+Configuración:
+Se crea un Modificador llamado Estilo de Preparación.
+Opción: Mitad y Mitad.
+Flujo de Cobro:
+Cliente pide: "Crepa de Nutella, pero la mitad con Cajeta".
+Cajero selecciona: Crepa Nutella (Base: $50).
+Cajero agrega modificador: + Ingrediente Extra: Cajeta (Costo: +$15).
+Cajero agrega nota/modificador visual: [ 🌗 Mitad y Mitad ].
+Precio Total: $65.
+Instrucción a Cocina: El KDS muestra el icono 🌗 indicando que no deben mezclarse, sino separarse.
+3. Gestión de Propinas (Pool / Bolsa Común)
+Captura:
+Las propinas ingresadas vía Tarjeta se registran en una cuenta contable separada llamada Pasivo_Propinas. No cuentan como "Venta" del negocio para no afectar impuestos erróneamente.
+Reporte:
+Se genera un Reporte Semanal de Propinas.
+Muestra: Total Propinas Recaudadas (Tarjeta).
+Nota: El sistema NO calculará la división por horas (eso requiere un módulo de RRHH complejo). El sistema solo entregará el "Monto Total a Repartir" para que el gerente lo distribuya físicamente según sus reglas internas.
+4. Arquitectura para el Futuro (Scalability Hooks)
+Aunque no se usen hoy, la Base de Datos debe nacer con estos campos para no tener que "romper" el sistema cuando quieras activarlos:
+A. Módulo de Combos (Motor de Promociones)
+Tabla: Reglas_Promocion.
+Estructura:
+condicion: IF (Producto_A AND Producto_B) IN Cart
+accion: APPLY_DISCOUNT (Producto_B, 50%)
+Uso: Esto permitirá crear "Paquetes de Desayuno" o "2x1 los Martes" solo configurando reglas, sin reprogramar.
+B. Sistema de Puntos (Loyalty)
+Tabla Clientes: Agregar campo saldo_puntos (Integer).
+Tabla Configuración: Agregar tasa_acumulacion (Ej: 0.10 = 10% de la compra se vuelve puntos).
+Frontend: Preparar visualmente el ticket para imprimir: "Puntos ganados hoy: 10. Nuevo saldo: 50". (Oculto hasta que se active).
+5. Hardware: KDS Puro (Sin Papel en Cocina)
+Decisión: Se elimina la lógica de impresión ESC/POS para la estación de cocina.
+Requerimiento Crítico de Redundancia:
+Al no haber papel, la Tablet KDS es misión crítica.
+El sistema debe tener un botón de "Re-sincronizar" en la tablet por si se desconecta el WiFi, para asegurar que no se pierda ninguna comanda digital.
+Se recomienda tener una tablet barata de repuesto guardada en oficina por si la principal se cae y se rompe.
+✅ Estado Final del Proyecto
+Con este anexo, hemos completado la definición teórica del Sistema Operativo Café Valle. Tenemos:
+Infraestructura: Laptop Server + Batería 72V + Tablets (KDS Puro).
+Software: Stack React/Node/Supabase (Híbrido Offline).
+Operación: Inventario con Modo 86, Recetas, Delivery con Fotos y Mapas.
+Resiliencia: Manejo de errores de clientes, cambios, y cortes de caja ciegos.
+Siguiente Paso Sugerido:
+Entregar este paquete documental (Informe Principal + Anexos 1 al 6 + Diseño Visual) a tus desarrolladores. Ya tienen todo para empezar a programar la Fase 1.
+Anexo Técnico 7: Gestión de Productos Especiales y Consumo de Personal
+Proyecto: Sistema POS "Café Valle"
+Objetivo: Formalizar la venta de productos fuera de menú, modificadores premium y control de consumo de empleados.
+1. Módulo de "Menú Secreto" (Legacy Products)
+Flag de Visibilidad: En la tabla Productos, añadir el campo visibilidad (Valores: PÚBLICO, SOLO_CAJA, OCULTO).
+Acceso: Los productos SOLO_CAJA no aparecen en el Kiosco ni en el menú QR de clientes, pero son buscables y seleccionables en la interfaz de la Laptop para clientes antiguos.
+2. Modificadores Premium (Sustitución con Costo)
+Lógica de Diferencial: El sistema permitirá asignar costos a los modificadores.
+Sustitución: Si el usuario cambia un ingrediente base por uno "Premium" (ej. Salsa Valentina por Salsa Búfalo), el sistema sumará el costo_extra definido en la base de datos automáticamente al total de la orden.
+3. Control de Consumo de Empleados (Internal Credit)
+Entidad Consumo_Personal:
+Vínculo: ID_Empleado $\leftrightarrow$ ID_Transaccion.
+Método de Pago Especial: Se crea un método de pago llamado VALE_EMPLEADO.
+Validación: Requiere PIN_Empleado para cerrar la transacción.
+Corte de Caja: Las ventas bajo VALE_EMPLEADO se suman al total de ventas (para descontar inventario), pero se restan del "Efectivo Esperado" (ya que no entró dinero a caja).
+Reporte de Nómina: Función que agrupa todos los VALE_EMPLEADO por fecha y nombre, aplicando el % de descuento configurado para entregar el neto a descontar el día de pago.
+📝 Anexo Técnico 8: Módulos de Tiempo (Billar) y Gestión Dinámica de Mesas (Eventos/Split)
+Proyecto: Sistema POS "Café Valle"
+Objetivo: Implementar el cobro por tiempo para billar y la flexibilidad de unión/separación de cuentas para eventos.
+1. Módulo de Billar (Time-Based Billing)
+A. Lógica del Temporizador (Timer)
+Entidad Mesa_Billar: Al abrir esta mesa, el sistema solicita un "Modo de Inicio":
+Tiempo Libre: El cronómetro corre hasta que el cajero le dé "Cerrar".
+Tiempo Prepago: Se establece una meta (ej. 1 hora). El sistema lanza una alerta visual cuando falten 5 minutos.
+Cálculo de Tarifa:
+El sistema debe calcular fracciones. Si la hora cuesta $100, la media hora se autocalcula en $50.
+Fórmula: Total_Billar = (Minutos_Transcurridos / 60) * Tarifa_Hora.
+Consumo Vinculado: La mesa de billar funciona como una mesa normal; se le pueden cargar crepas, frappés, etc., sin detener el reloj. El ticket final muestra el desglose: Renta Billar (1h 20min) + Consumos.
+2. Gestión de Eventos (Unión de Mesas)
+A. Función "Mesa Maestra" (Master Table)
+Acción: El cajero selecciona las mesas físicas (ej. 1, 2 y 3) y presiona el botón "Agrupar para Evento".
+Estructura de Datos:
+El sistema crea un ID_Grupo_Evento.
+Las mesas 2 y 3 se vuelven "Hijas" de la Mesa 1 (Maestra).
+KDS (Cocina): Para el cocinero, el pedido sale como "Mesa Evento (1-3)" para que sepa que todo debe salir junto hacia esa zona.
+Cuenta Única: Al imprimir el ticket, el sistema suma todos los ítems de las 3 mesas en un solo totalizador.
+3. Pago Fraccionado (Split Bill)
+A. Interfaz de Pago (Trigger Visible)
+Al momento de dar clic en "Pagar", el sistema desplegará un modal con tres opciones:
+Cuenta Completa: (Default) Se paga el total.
+División Equitativa: El sistema pregunta: "¿Entre cuántas personas?". Divide el total entre $N$ y permite ir procesando pagos individuales (ej. 4 pagos de tarjeta de $200 cada uno) hasta que el saldo sea $0.
+División por Artículo (Manual Split):
+Aparece una lista de los productos consumidos.
+El cajero selecciona los artículos que pagará la primera persona (ej. "Yo pago mi Frappé y mi Crepa").
+Se procesa ese pago, esos artículos se marcan como "Pagados" y el resto queda pendiente en la mesa.
+4. Requerimientos para Desarrolladores (Backend/UI)
+Backend (Supabase):
+Agregar tabla Tarifas_Tiempo para configurar el precio por hora del billar.
+Agregar lógica de estados: Mesa_Ocupada, Mesa_En_Evento, Mesa_Limpiando.
+Frontend (React):
+El mapa de mesas debe mostrar un icono de reloj pequeño sobre las mesas de billar que esté contando el tiempo en tiempo real.
+Implementar la función de "Arrastrar y Soltar" (Drag & Drop) para juntar una mesa con otra visualmente.
+📝 Anexo Técnico 9: Gastos, Insumos y Resiliencia del Sistema
+Proyecto: Sistema POS "Café Valle"
+Objetivo: Controlar las fugas de efectivo por gastos menores, gestionar el inventario a nivel de materia prima y asegurar la continuidad del negocio ante fallos de hardware.
+1. Módulo de Gastos Menores (Petty Cash)
+Para que el Corte Ciego sea exacto, el sistema debe registrar cada peso que sale de la caja física.
+Funcionalidad "Registrar Gasto":
+El cajero debe ingresar: Monto, Concepto (lista desplegable: Gas, Insumos de emergencia, Limpieza, Otros) y Descripción.
+Evidencia Obligatoria: El sistema activará la cámara de la laptop o tablet para tomar una foto del recibo/nota de remisión.
+Impacto Contable:
+El monto se resta automáticamente del Efectivo_Esperado en el arqueo final.
+Los gastos se reflejan en el reporte de utilidades como Egresos Operativos.
+2. Inventario por Insumos (Recetas / Escandallos)
+El sistema no solo descontará "1 Crepa", sino los componentes que la forman para un control total de mermas.
+Estructura de Receta:
+Cada producto del menú estará vinculado a una "Receta de Descuento".
+Ejemplo (Crepa Pepperoni):
+100g de Harina preparada.
+80g de Mix de Quesos.
+6 rebanadas de Pepperoni.
+Cálculo de Costo Automático:
+El sistema calculará el costo de producción basado en el último precio de compra de los insumos.
+$$Costo_{Total} = \sum (Cantidad_{Insumo} \times Precio_{Compra})$$
+Alertas de Reabastecimiento: El sistema enviará un WhatsApp al dueño cuando un insumo crítico (ej. Café en grano) baje del nivel mínimo de seguridad.
+3. Facturación y Tickets (Preparación CFDI 4.0)
+Aunque operaremos con Tickets de Venta Simple, la base de datos nacerá lista para el SAT para evitar una re-programación costosa en el futuro.
+Campos "Future-Proof" en Tabla Clientes:
+rfc, razon_social, regimen_fiscal_id, codigo_postal_fiscal.
+Generación de Ticket:
+Impresión térmica con Código QR que contenga el ID_Transaccion.
+El ticket servirá como comprobante interno, pero la estructura de datos en Supabase seguirá los estándares necesarios para conectarse a un PAC (Proveedor Autorizado de Certificación) cuando decidas activar la factura electrónica.
+4. Resiliencia y Continuidad (Backup & Recovery)
+Dado que la laptop es el servidor local, debemos protegernos contra fallos técnicos.
+Sincronización en Tiempo Real: * El servidor local (Laptop) debe replicar cada transacción a Supabase (Nube) en cuanto detecte conexión a internet.
+Protocolo de Recuperación (Disaster Recovery):
+Respaldo Diario: A las 3:00 AM, el sistema generará un volcado (dump) de la base de datos local y lo subirá a un almacenamiento seguro (Google Drive/Cloud Storage).
+Re-instalación Rápida: Si la laptop falla, los desarrolladores deben proveer un script de instalación que, en una laptop nueva, descargue el último respaldo de la nube y restablezca la operación en menos de 15 minutos.
+✅ Documentación Completa
+¡Felicidades! Hemos terminado la fase de definición. Ahora tienes un Blueprint (Plano Maestro) que incluye:
+DET Principal: Arquitectura y servicios (Supabase, Cloudinary, Maps, Gemini).
+Anexos 1-9: Cubriendo desde billares, eventos, consumos de empleados, hasta manejo de errores de clientes y gestión de insumos.
+Guía Visual: Estética Industrial Gourmet y UX de KDS.
+📝 Anexo Técnico 10: El "Cerebro" y la "Voz" (Gemini + WhatsApp)
+Objetivo: Automatizar la atención al cliente y la toma de pedidos mediante procesamiento de lenguaje natural.
+1. Lógica de Procesamiento (Gemini 1.5 Flash)
+Entrada: El sistema recibirá el webhook de WhatsApp con el mensaje del cliente.
+Contexto de la IA: Se debe alimentar a Gemini con un "System Prompt" que incluya:
+Menú vigente y precios.
+Estado del inventario (para no ofrecer lo que no hay).
+Reglas de cortesía y tono de marca (Amigable, eficiente, local).
+Extracción de Datos: Gemini debe convertir el lenguaje natural en un objeto JSON para el sistema.
+Ejemplo: "Quiero 2 frappés de oreo para J Emmanuell" $\rightarrow$ { "producto": "frappe_oreo", "cantidad": 2, "cliente": "J Emmanuell" }.
+2. Flujo de Ubicación (Google Maps + WhatsApp)
+Si el cliente envía una ubicación o dirección, el sistema debe usar la API de Geocoding para validar si está dentro del radio de entrega de Café Valle.
+Si la dirección es ambigua, Gemini preguntará por referencias (ej. "frente al parque").
+📝 Anexo Técnico 11: Estructura de Datos Avanzada (SQL)
+Objetivo: Definir las relaciones complejas entre ventas, inventario y fidelización de clientes.
+1. Tabla de Pedidos (Orders)
+Debe registrar no solo qué se vendió, sino cómo y quién:
+metodo_pago: (Efectivo, Tarjeta, Transferencia, Vale Empleado).
+tipo_servicio: (Comedor, Para llevar, Domicilio).
+estado_pago: (Pendiente, Pagado, Cancelado).
+2. Lógica de Inventario Automática (Triggers)
+Para evitar que el cajero olvide descontar insumos, el programador debe crear un Trigger en la base de datos:
+Regla: "Al insertar un registro en detalle_pedido, busca la receta del producto y resta la cantidad correspondiente de la tabla insumos automáticamente".
+3. Sistema de Puntos (Loyalty)
+Cada $10 MXN de compra = 1 punto.
+Los puntos se vinculan al número de WhatsApp del cliente.
+📝 Anexo Técnico 12: Configuración de Red y Resiliencia Local
+Objetivo: Garantizar que las tablets y la impresora nunca pierdan conexión con el servidor (Laptop).
+1. El "Faro" (IP Estática)
+La laptop server deberá configurarse con una IP fija (ej. 192.168.1.100).
+Las tablets de cocina y meseros apuntarán permanentemente a esa IP para enviar comandas, evitando errores de "Servidor no encontrado".
+2. Protocolo de Sincronización (Offline-First)
+Local: Las ventas se guardan primero en la base de datos local (SQLite/PostgreSQL local).
+Nube: Cada 5 minutos (o al detectar internet), un proceso de fondo subirá las nuevas transacciones a Supabase.
+Seguridad: En caso de apagón, el inversor de 72V (moto eléctrica) mantendrá el router y la laptop encendidos para no detener el servicio.
+📝 Anexo Técnico 13: Gestión de Estaciones y Productividad Multi-Usuario (FINAL)
+Objetivo: Maximizar la salida de platillos permitiendo el apoyo inter-estaciones y midiendo la producción exacta de hasta 3 colaboradores.
+A. Lógica de Interfaz (UI/UX para Cocina)
+Selector de Identidad: Barra superior con 3 slots de empleado (cocinero_id).
+Feedback Visual: Al asignar un producto, el fondo del ticket cambia al color del cocinero asignado.
+Prevención de Errores: * Bloqueo de Selección: Si el Cocinero 1 ya "reclamó" un platillo, el Cocinero 2 no puede marcarlo como terminado a menos que primero "anule" la asignación del 1 (esto evita robos de producción por error).
+Botón de Deshacer (Undo): Visible por 5 segundos tras marcar un plato para corregir errores de dedo.
+B. Reglas de Negocio (El 80/20 Dinámico)
+Ruteo por Estación: El sistema enviará por defecto las crepas a la "Columna A" y las hamburguesas a la "Columna B".
+Modo Apoyo: Cualquier cocinero puede "reclamar" un pedido de cualquier columna simplemente seleccionando su perfil en la tablet antes de tocar el platillo.
+Alerta de Cuello de Botella: Si una estación tiene más de 5 pedidos pendientes y otra tiene 0, la tablet emitirá un destello visual para indicar que se requiere apoyo en la zona saturada.
+C. Base de Datos (Estructura para 3+)
+SQL
+-- Registro de actividad por turno para la tablet
+CREATE TABLE turnos_cocina (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    empleado_id UUID REFERENCES empleados(id),
+    estacion_asignada TEXT, -- 'Masas', 'Plancha', 'Comodín'
+    color_sesion TEXT,
+    inicio_turno TIMESTAMP DEFAULT NOW(),
+    fin_turno TIMESTAMP
+);
+-- Auditoría de cada platillo
+ALTER TABLE detalle_pedidos 
+ADD COLUMN preparado_por UUID REFERENCES empleados(id),
+ADD COLUMN tiempo_preparacion_segundos INTEGER;
+💡 Conclusión para tus Programadores:
+Diles que el sistema debe ser "Event-Driven" (Basado en eventos). La tablet no debe recargar la página, debe usar Websockets (vía Supabase Realtime) para que en cuanto el mesero tome el pedido en su propia tablet, el ticket "aparezca" en la cocina sin latencia.

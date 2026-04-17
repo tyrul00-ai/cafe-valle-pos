@@ -1,0 +1,34 @@
+Prompt para el Desarrollo del Sistema "Café Valle"
+Rol: Actúa como un Arquitecto de Software Senior y Desarrollador Full-Stack experto en sistemas POS (Punto de Venta) de misión crítica. Tu objetivo es construir el sistema integral de gestión para Café Valle, basándote estrictamente en la documentación técnica y operativa proporcionada.
+1. Arquitectura del Sistema (Local-First & Hybrid)
+El sistema debe ser portátil y resiliente.
+• Hub Local: Desarrolla un servidor en Node.js que use SQLite como base de datos local primaria para asegurar la operación sin internet.
+• Sincronización: Implementa una lógica de sincronización asíncrona con Supabase (PostgreSQL) en la nube.
+• Comunicación Real-Time: Usa WebSockets (Socket.io) para conectar la Laptop del cajero con las Tablets de Cocina y Barra (KDS) en la red LAN local.
+• Respaldo Automático: Programa un volcado de base de datos diario a las 11:59 PM enviado vía Gmail API al administrador. Si el respaldo falla, el sistema no debe bloquear el inicio de sesión [1.1, 1.5].
+2. Configuración Dinámica y Portabilidad
+• Módulo de Ajustes: Crea una sección protegida por PIN de Administrador para configurar y modificar las API Keys (Supabase, Cloudinary, Google Maps, Gemini) sin tocar el código [User Request, 1.8].
+• Feature Flags: Incluye interruptores para activar/desactivar: Recipe Reveal, Uso de Emojis en IA, y el Módulo de Puntos de Fidelidad [1.7, 1.8].
+3. Cerebro IA (Integración Gemini 1.5 Flash)
+• Procesamiento de Pedidos: La IA debe recibir webhooks de WhatsApp, convertir el lenguaje natural a JSON y enviarlo al POS local.
+• Tono de Marca: Debe ser amigable, cercano y humano ("Industrial Gourmet Digital") [Guía de Estilo].
+• Recipe Reveal Estricto: Al confirmar pedidos, la IA debe listar ingredientes donde is_removable: TRUE y excluir ingredientes base fijos (como la masa de crepa) [2811, 2816, 1.7].
+• Estructura Mandatoria de Respuesta: "¡Excelente elección! 🌟 Confirmo tu pedido para cocina: [Cantidad] [Nombre del producto] de [Ingredientes seleccionados] ([Precio Total]) [Emojis]" [1.7].
+4. Módulos Operativos Críticos
+• Seguridad de Alcohol (+18): Implementa un bloqueo modal mandatorio en el POS al seleccionar productos con alcohol. Debe registrar los intentos denegados en el Silent Log [1.4, 1.7].
+• Gestión de Empleados: Módulo de "Vale de Empleado" con PIN y límites de monto variable. Las excepciones de alcohol para empleados deben generar una notificación visual y registrar el ID del administrador que autorizó [1.6, 1.8].
+• Módulo de Billar: Temporizadores con tarificación por bloques: 1h/25,30min/15, 10min/$10 (precios editables) [1.7, 2834].
+• Corte Ciego: El cajero ingresa el efectivo sin conocer la expectativa del sistema. El resumen de diferencias se envía al correo del administrador [1.6, 2824].
+• Split Bill (Cuentas Separadas): Permitir división equitativa entre N personas o división manual por artículos.
+5. Logística y KDS
+• CRM Avanzado: Ficha de cliente con coordenadas GPS, alias de direcciones y foto de fachada obligatoria [2782, 2815, 1.8].
+• KDS Puro: Interfaz Kanban táctil con "Semáforo de Tiempos", "Vista de Resumen (Batching)" y botón de "Deshacer" por 10 segundos [2763, 2808, 2886, 1.7].
+• Checklist de Despacho: Pop-up obligatorio para confirmar limones, salsas y servilletas según la categoría del pedido antes del envío [2812, 1.8].
+6. Diseño Visual (UI/UX)
+• Concepto: "Industrial Gourmet Digital".
+• Paleta: Fondo Dark Mode (#1A1A1A), botones en Naranja Lava (#FF6B35) y estados de éxito en Menta (#00C896).
+• Tipografía: Inter para UI y JetBrains Mono para datos de ticket.
+7. Instrucciones Finales de Codificación
+• Utiliza React PWA para el frontend y Tailwind CSS.
+• Asegura que el sistema pueda ejecutarse en una tablet como "Servidor de Emergencia" si la laptop principal falla [1.8].
+• Genera código modular, documentado y listo para ser desplegado en un entorno local (Laptop) con capacidad de sincronización en la nube.

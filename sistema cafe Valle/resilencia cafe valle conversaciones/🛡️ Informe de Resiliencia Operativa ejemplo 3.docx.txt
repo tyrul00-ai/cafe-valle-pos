@@ -1,0 +1,77 @@
+🛡️ Informe de Resiliencia Operativa N.º 3: Gestión de Tiempos y Calidad
+Para: Equipo de Desarrollo
+Fuente de Datos: Chat "Abigail Mama De Dani"
+Enfoque: Prevención de Cancelaciones, Estimación de Tiempos (ETA) y Control de Calidad.
+1. Fase de Espera: La "Caja Negra" del Tiempo
+Escenario Real:
+Cliente (9:33 PM): "Ya se tardaron mucho"1.
+Cliente (9:33 PM): "Ya no la quiero gracias ya es muy tarde"2.
+Negocio (9:34 PM): "Una disculpa tuvimos mucha gente... pero ya iba en camino"3.
+🚨 El Error Potencial: Promesas de Tiempo Estáticas
+Probablemente se le dijo el tiempo estándar ("20-30 min"), pero la cocina estaba saturada ("tuvimos mucha gente"). El cliente no sabe esto. Al pasar el tiempo límite sin noticias, el cliente asume que olvidaron su pedido y cancela, generando merma total (el producto ya estaba hecho e "iba en camino").
+✅ La Solución Técnica: "Algoritmo de ETA Dinámico"
+Cálculo de Carga en Tiempo Real:
+El sistema no debe dar un tiempo fijo. Debe calcularlo:
+Tiempo_Estimado = (Tickets_En_Cola * 5 min) + Tiempo_Desplazamiento.
+Alertas de Retraso Proactivas:
+Si el KDS detecta que un ticket lleva 25 min y sigue en "Pendiente", el sistema debe disparar una Alerta al Cajero: "Orden #45 en riesgo de retraso".
+Acción Automática: Enviar WhatsApp: "👩‍🍳 Tu pedido sigue en preparación. Tenemos casa llena hoy, pero le estamos poniendo extra amor. Sale en 10 min aprox.". (La honestidad proactiva evita cancelaciones).
+2. Fase de Producción: Ingredientes Olvidados
+Escenario Real:
+Cliente: "Oye le pedí la crepa con fresa y plátano y solo tiene plátano"4.
+Negocio: "Perdón ahorita se la cambio".
+🚨 El Error Potencial: Ceguera Selectiva en KDS
+Cuando un producto tiene múltiples ingredientes (Nutella + Fresa + Plátano), el cocinero a veces lee solo el primero o el último y da por hecho el resto. Esto duplica el costo (hacer una nueva crepa) y el costo logístico (volver a enviarla).
+✅ La Solución Técnica: "Checklist de Empaquetado"
+Desglose Visual en KDS:
+En lugar de una línea de texto corrido: Crepa Nutella Fresa Platano.
+Usar Bullet Points o iconos en la pantalla de cocina:
+🥞 Crepa Nutella
+🍓 + Fresa
+🍌 + Plátano
+Modo "Expeditor" (Pantalla de Salida):
+Antes de que el repartidor se vaya, la Tablet de Barra debe mostrar el pedido y obligar a confirmar visualmente:
+"¿La Crepa lleva Fresa? [SI/NO]".
+3. Fase de Cobro: Denominaciones Altas
+Escenario Real:
+Cliente: "Ocupo cambio de 500"5.
+🚨 El Error Potencial: Flujo de Caja Insuficiente
+Este es un patrón recurrente (visto también en el caso anterior). Si el repartidor sale con $100 de fondo y se topa con un billete de $500 en el primer pedido, se queda sin cambio para el segundo.
+✅ La Solución Técnica: "Gestión de Fondo de Reparto"
+Campo Obligatorio "Paga Con":
+Reforzamos la necesidad de este campo en el POS/IA.
+Asignación de "Caja Móvil":
+El sistema debe registrar cuánto dinero lleva el repartidor al salir.
+Al volver, el sistema hace un "Mini Corte": "Debes traer $500 del billete del cliente - $350 de cambio entregado = $150 de venta + tu fondo inicial".
+4. Fase de Delivery: Direcciones Implícitas
+Escenario Real:
+Cliente: "A la casa porfa"6.
+🚨 El Error Potencial: Dependencia del Conocimiento Tribal
+"La casa" es un dato que solo conoce el personal antiguo. Un repartidor nuevo o un sistema nuevo no sabrá dónde es "la casa" de Abigail.
+✅ La Solución Técnica: "Alias de Dirección (CRM)"
+Etiquetado de Direcciones:
+En el perfil del cliente, permitir guardar direcciones con Alias: "Casa", "Oficina", "Gym".
+Resolución Automática:
+Cuando la IA o el Cajero lean "A la casa", el sistema busca en la DB: Cliente: Abigail -> Dirección: Casa -> Lat/Lon: ....
+Si no existe, la IA debe preguntar por única vez: "¿Me regalas la ubicación para guardarla como 'Casa'?".
+Resumen Visual para Desarrolladores
+Módulo Afectado
+Error Operativo (Riesgo)
+Solución (Feature a Programar)
+Algoritmo / KDS
+Cancelación por demora ("Ya no la quiero").
+ETA Dinámico: Calcular tiempo real basado en carga de cocina + Alerta proactiva de retraso.
+UX KDS
+Ingrediente faltante (Fresa).
+Visualización Estructurada: Items en lista vertical con iconos, no texto corrido.
+Logística
+Repartidor sin cambio.
+Calculadora de Fondo: Validar billete del cliente antes de asignar ruta.
+CRM
+Dirección ambigua ("A la casa").
+Sistema de Alias: Guardar coordenadas bajo etiquetas ("Casa", "Trabajo").
+💡 Conclusión General de los 3 Informes
+Al analizar a Yissi, Emmanuell y Abigail, tenemos el mapa completo de los riesgos de Café Valle:
+Inventario (Yissi): Vender lo que no hay. $\to$ Solución: Modo 86.
+Recurrencia (Emmanuell): Olvidar gustos y ubicaciones. $\to$ Solución: CRM y Historial.
+Tiempos y Calidad (Abigail): Demoras y errores de armado. $\to$ Solución: ETA Dinámico y Checklist.

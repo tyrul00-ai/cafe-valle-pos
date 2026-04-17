@@ -1,0 +1,74 @@
+🛡️ Informe de Resiliencia Operativa: Flujos, Errores y Soluciones
+Para: Equipo de Desarrollo
+Basado en: Operación Real "Café Valle" (Análisis de Chat y Menú)
+Objetivo: Blindar el sistema contra errores humanos y situaciones imprevistas.
+1. Fase de Pedido: El Cliente Indeciso y el Inventario Dinámico
+Escenario Real (Caso Yissi Parra):
+Cliente: "Me podría hacer 2 burritos... De arrachera porfa"1.
+Negocio: "Que crees... Arrachera ya no tengo... Solo pastor"2.
+Cliente: "Si está bien los dos de pastor"3.
+🚨 El Error Potencial
+El sistema permite vender algo que ya no existe físicamente, obligando al cajero a gritar a cocina o chatear para corregir, perdiendo tiempo y profesionalismo.
+✅ La Solución Técnica: "Modo 86 Reactivo"
+Bloqueo Preventivo: En el POS y Kiosco, el botón "Arrachera" debe inhabilitarse visualmente (gris) en cuanto el stock llega a 0.
+Sugerencia de Sustitución (AI/POS):
+Si es la IA atendiendo: Al detectar stock_arrachera = 0, no debe decir solo "No hay". Debe responder: "Se nos terminó la Arrachera 😅, pero te recomiendo mucho los de Pastor que están deliciosos. ¿Te los cambio?".
+Edición "Al Vuelo": Si el cajero ya marcó "Arrachera" y cocina grita "¡Se acabó!", el sistema debe permitir cambiar el ingrediente de esa línea del ticket sin tener que borrar y volver a escribir todo el pedido. Un botón de [ 🔄 Sustituir ].
+2. Fase de Producción (KDS): Velocidad vs. Precisión
+Escenario Operativo:
+En horas pico, el cocinero tiene las manos sucias y trabaja rápido. Un error común es tocar la pantalla por accidente.
+🚨 El Error Potencial: "El Dedo Resbaladizo" (Fat Finger)
+El cocinero toca "LISTO" en un pedido grande (ej. 3 Waffles, 2 Frappes) por error. El ticket desaparece de la pantalla. El cocinero olvida qué llevaba. Resultado: Pedido incompleto o perdido.
+✅ La Solución Técnica: "Botón de Pánico (Deshacer)"
+Interacción One-Tap: Como acordamos, tocar un producto lo tacha. Tocar el encabezado cierra todo el ticket.
+La Red de Seguridad (Undo Toast):
+Al cerrar un ticket, este NO desaparece instantáneamente.
+Aparece una barra inferior negra (Toast Notification) por 10 segundos que dice:"Mesa 4 Completada. ¿Fue un error? [ DESHACER ↩️ ]"
+Si nadie toca "Deshacer" en 10 segundos, entonces sí se archiva.
+Papelera de Reciclaje: Una pestaña lateral "Historial Hoy" que permita ver los últimos 20 tickets cerrados y "Revivirlos" si es necesario.
+3. Fase de Entrega/Logística: Coordinación y Cobro
+Escenario Real (Caso Yissi Parra):
+Cliente: "¿Cuánto es?"4.
+Negocio: "Son 120"5.
+Negocio: "¿Ocupa cambio?"6.
+Cliente: "Me puedes enviar mensaje cuando ya venga para salir"7.
+🚨 El Error Potencial: La Incertidumbre en la Puerta
+El repartidor llega, el cliente no sabe cuánto pagar, el repartidor no trae cambio de $500. Se pierde tiempo valioso en la puerta. O el cliente no sale porque no vio el mensaje.
+✅ La Solución Técnica: "Pre-Flight Check" (Validación Previa)
+Resumen Automático (WhatsApp):
+Al salir el repartidor, el sistema (vía integración WhatsApp) dispara un mensaje automático:"🛵 ¡Tu pedido va en camino! Total: $120. El repartidor lleva cambio de $200. Sigue tu orden aquí: [Link]".
+Campo de "Cambio" Obligatorio:
+Al tomar el pedido (POS/IA), si el pago es Efectivo, el sistema debe preguntar: "¿Con cuánto paga?". Esto calcula el cambio exacto y se lo imprime al repartidor en el ticket: "Cobrar: $120. Entregar cambio: $80".
+Botón "Estoy Afuera":
+En la App del Repartidor, un botón gigante que envía la plantilla de WhatsApp: "📍 Ya estoy afuera". (Un solo click, sin escribir).
+4. Fase de Consulta: Menú Desactualizado
+Escenario Real:
+Cliente: "Me puedes enviar la carta"8.
+Negocio: Envía 6 imágenes JPG 9.
+🚨 El Error Potencial: "Versiones Fantasma"
+El cliente tiene una foto del menú de hace 3 meses en su galería. Pide algo que ya subió de precio o ya no existe (como el "Calpis" que mencionaste 10). Se genera fricción al decirle "Ya cuesta más".
+✅ La Solución Técnica: "Menú Vivo (Link, no Foto)"
+Generador de Menú Digital:
+Aunque envíes imágenes (porque a la gente le gustan), la IA o el auto-respondedor debe incluir siempre:"Aquí está nuestro menú actualizado al momento: cafewall.com/menu"
+Marca de Agua en Imágenes Generadas:
+Si el sistema genera imágenes del menú para enviar por WhatsApp, debe estamparles automáticamente la fecha pequeña en una esquina: "Vigente: Dic 2025". Así el cliente sabe si su imagen es vieja.
+Resumen Visual para Desarrolladores
+Fase
+Error Posible (Riesgo)
+Solución (Feature a Programar)
+Pedido
+Vender producto Agotado (Calpis/Arrachera).
+Modo 86 Reactivo: Bloqueo visual + Sugerencia de sustitución en IA.
+Producción
+Borrar ticket por error ("Fat Finger").
+Toast de Deshacer (10s): Ventana flotante para recuperar ticket cerrado.
+Producción
+Hacer 1 por 1 productos repetidos.
+Vista Resumen (Batching): Botón para ver "Total Frappes" vs "Tickets individuales".
+Entrega
+Falta de cambio o cliente no sale.
+Alerta de Salida Automatizada: WhatsApp con Total + Cambio Requerido + Aviso de llegada.
+Info
+Precios viejos o menú obsoleto.
+Link Único: Fuente de verdad centralizada. Imágenes con fecha de vigencia.
+Este resumen cubre los huecos operativos que vimos en el chat real. Al entregar esto a tu equipo, les estás dando la "inteligencia de calle" necesaria para que el software no solo funcione, sino que fluya.

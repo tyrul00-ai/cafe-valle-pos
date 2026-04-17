@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+@theme {
+  --color-base: #1A1A1A;
+  --color-surface: #202020;
+  --color-surface-elevated: #252525;
+  --color-primary: #FF6B35;
+  --color-accent: #F7F4EA;
+  --color-success: #00C896;
+  --color-warning: #FFC107;
+  --color-error: #FF4545;
+  --color-danger: #FF4545;
+  --font-sans: 'Inter', 'Roboto', 'sans-serif';
+  --font-mono: 'JetBrains Mono', 'Roboto Mono', 'monospace';
+  --shadow-soft: 0 4px 14px 0 rgba(0,0,0,0.25);
+}
+
+@layer base {
+  body {
+    @apply bg-base text-accent font-sans antialiased overflow-hidden;
+  }
+}
+
+/* Glassmorphism utility */
+.glass {
+  background: rgba(37, 37, 37, 0.7);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* Scrollbar hiding for minimal UI */
+::-webkit-scrollbar {
+  width: 0px;
+  background: transparent;
+}
