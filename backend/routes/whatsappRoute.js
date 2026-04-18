@@ -38,9 +38,32 @@ router.post('/webhook', async (req, res) => {
             // Pass to Gemini AI
             const aiResponse = await processWhatsAppMessage(messageText, senderPhone);
 
-            // In reality, here we would make a POST to the WhatsApp Graph API to reply
-            // using process.env.WHATSAPP_PHONE_ID and process.env.WHATSAPP_ACCESS_TOKEN
-            console.log(`[WhatsApp] AI says: ${aiResponse.replyText}`);
+            // Make a POST to the WhatsApp Graph API to reply
+            try {
+                const url = `https://graph.facebook.com/v18.0/${process.env.WHATSAPP_PHONE_ID}/messages`;
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${process.env.WHATSAPP_ACCESS_TOKEN}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        messaging_product: 'whatsapp',
+                        to: senderPhone,
+                        type: 'text',
+                        text: { body: aiResponse.replyText }
+                    })
+                });
+                
+                const responseData = await response.json();
+                if (!response.ok) {
+                    console.error('[WhatsApp] Error al enviar mensaje vía Meta API:', responseData);
+                } else {
+                    console.log(`[WhatsApp] Mensaje de la IA enviado con éxito a ${senderPhone}.`);
+                }
+            } catch (error) {
+                console.error('[WhatsApp] Excepción al intentar contactar con Meta API:', error);
+            }
 
             res.sendStatus(200);
         } else {
